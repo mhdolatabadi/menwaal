@@ -6,6 +6,7 @@ import 'package:menval/core/calendar/date_labels.dart';
 
 import 'calendar_browser.dart';
 import 'calendar_connections.dart';
+import 'calendar_feeds_section.dart';
 
 typedef CalendarBrowser = Future<void> Function(Uri uri);
 
@@ -413,6 +414,8 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                       ),
                     ),
                   ],
+                  const Divider(height: 48),
+                  CalendarFeedsSection(api: widget.api, token: widget.token),
                 ],
               ),
             ),

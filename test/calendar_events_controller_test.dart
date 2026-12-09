@@ -20,6 +20,9 @@ class DelayedEventsApi implements CalendarEventsApi {
     String path, {
     Map<String, Object?>? body,
   }) {
+    if (path.startsWith('/api/v1/calendar-feeds/events')) {
+      return Future.value({'events': []});
+    }
     final reply = Completer<Map<String, dynamic>>();
     replies.add(reply);
     return reply.future;

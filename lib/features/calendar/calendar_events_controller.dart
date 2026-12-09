@@ -60,17 +60,38 @@ class CalendarEventsController extends ChangeNotifier {
       },
     ).query;
     try {
-      final data = await _call(session, 'GET', '/api/v1/events?$query');
+      final results = await Future.wait([
+        _call(session, 'GET', '/api/v1/events?$query'),
+        _feedEvents(session, query),
+      ]);
       if (_disposed || generation != _generation) return const [];
       events = [
-        for (final e in data['events'] as List)
+        for (final e in results[0]['events'] as List)
           CalendarEvent.fromJson(Map<String, dynamic>.from(e as Map)),
+        for (final e in results[1]['events'] as List)
+          ?CalendarEvent.fromFeedJson(Map<String, dynamic>.from(e as Map)),
       ];
       _notify();
       return events;
     } on _EventSessionChanged {
       events = const [];
       rethrow;
+    }
+  }
+
+  /// Connected-calendar events are optional: a failure there must not hide
+  /// the account's own events.
+  Future<Map<String, dynamic>> _feedEvents(String session, String query) async {
+    try {
+      return await _call(
+        session,
+        'GET',
+        '/api/v1/calendar-feeds/events?$query',
+      );
+    } on _EventSessionChanged {
+      rethrow;
+    } catch (_) {
+      return const {'events': []};
     }
   }
 

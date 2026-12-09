@@ -413,13 +413,18 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         block.event == null && block.task?.durationMinutes == null
         ? startTime
         : '$startTime–${clock(block.endMinute)}';
+    final external = block.event?.readOnly == true;
     final color = block.task?.isCompleted == true
         ? scheme.surfaceContainerHighest
         : block.task?.priority == TaskPriority.p1
         ? scheme.errorContainer
+        : external
+        ? scheme.secondaryContainer
         : scheme.primaryContainer;
     final textColor = block.task?.priority == TaskPriority.p1
         ? scheme.onErrorContainer
+        : external
+        ? scheme.onSecondaryContainer
         : scheme.onPrimaryContainer;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final offset = block.dayIndex * dayWidth + block.column * laneWidth + gap;
@@ -431,7 +436,11 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       height: height,
       child: Semantics(
         label:
-            '${block.event != null ? 'رویداد ' : ''}${block.title}، $displayTime',
+            '${external
+                ? 'رویداد تقویم متصل '
+                : block.event != null
+                ? 'رویداد '
+                : ''}${block.title}، $displayTime',
         button: true,
         child: PressDepth(
           child: Material(

@@ -14,7 +14,9 @@ issue #1; every feature has its own issue.
 - Caddy for automatic HTTPS
 - Docker Compose for Ubuntu deployment
 
-See [docs/architecture.md](docs/architecture.md).
+See [docs/architecture.md](docs/architecture.md). Calendars on a private
+network (such as Zimbra) are copied in by `calendar-bridge`; see
+[docs/calendar-feeds.md](docs/calendar-feeds.md).
 
 ## Run the API locally
 
