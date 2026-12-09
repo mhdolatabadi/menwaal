@@ -223,6 +223,12 @@ void main() {
       ValueKey('${controller.all.first.id}-${dayKey(today)}'),
     );
     final todayBounds = tester.getRect(todayCell);
+    expect(todayBounds.size, const Size(48, 48));
+    final nextToday = find.byKey(
+      ValueKey('${controller.all[1].id}-${dayKey(today)}'),
+    );
+    expect(tester.getRect(nextToday).top - todayBounds.bottom, 4);
+    expect(find.widgetWithText(TextButton, 'امروز'), findsNothing);
     final history = find.byKey(
       ValueKey('habit-history-${controller.all.first.id}'),
     );
