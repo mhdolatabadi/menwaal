@@ -42,7 +42,11 @@ class _WorkspaceApi extends FakeTasksApi
     String path, {
     Map<String, Object?>? body,
   }) async {
-    if (method == 'GET') return {'events': events};
+    if (method == 'GET') {
+      return {
+        'events': path.startsWith('/api/v1/calendar-feeds') ? [] : events,
+      };
+    }
     final event = <String, dynamic>{
       ...body!,
       'id': 'event-${events.length + 1}',

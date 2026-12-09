@@ -80,6 +80,16 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
   }
 
   void _openEvent(CalendarEvent event) {
+    if (event.readOnly) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '«${event.title}» از تقویم متصل آمده و در منوال فقط خواندنی است.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() {
       _initialRange = null;
       _editing = event;

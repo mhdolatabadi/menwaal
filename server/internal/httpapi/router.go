@@ -48,6 +48,9 @@ func NewHandler(config Config) http.Handler {
 		if data, ok := config.Store.(calendarEventsStore); ok {
 			nativeEventRoutes(mux, auth, data)
 		}
+		if data, ok := config.Store.(calendarFeedsStore); ok {
+			calendarFeedRoutes(mux, auth, data)
+		}
 		if data, ok := config.Store.(searchStore); ok {
 			searchRoutes(mux, auth, data)
 		}
