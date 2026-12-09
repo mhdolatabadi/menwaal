@@ -70,10 +70,10 @@ class TaskDetailEditor extends StatefulWidget {
   final List<Project> projects;
 
   @override
-  State<TaskDetailEditor> createState() => _TaskDetailSheetState();
+  State<TaskDetailEditor> createState() => TaskDetailEditorState();
 }
 
-class _TaskDetailSheetState extends State<TaskDetailEditor> {
+class TaskDetailEditorState extends State<TaskDetailEditor> {
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.task.title);
   late final _description = TextEditingController(
@@ -106,30 +106,32 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
   static bool _sameLabels(List<String> a, List<String> b) =>
       a.length == b.length && a.toSet().containsAll(b);
 
-  /// Closes without saving, asking first when something would be lost.
+  /// Hosts must ask before replacing an editor that contains an unsaved draft.
+  Future<bool> canLeave() async {
+    if (_saving) return false;
+    if (!_dirty) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('تغییرها ذخیره نشده‌اند'),
+        content: const Text('اگر ببندید، تغییرهای این کار از بین می‌روند.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('ادامهٔ ویرایش'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('دور ریختن'),
+          ),
+        ],
+      ),
+    );
+    return mounted && discard == true;
+  }
+
   Future<void> _dismiss() async {
-    if (_saving) return;
-    if (_dirty) {
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('تغییرها ذخیره نشده‌اند'),
-          content: const Text('اگر ببندید، تغییرهای این کار از بین می‌روند.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('ادامهٔ ویرایش'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('دور ریختن'),
-            ),
-          ],
-        ),
-      );
-      if (discard != true || !mounted) return;
-    }
-    _close(null);
+    if (await canLeave() && mounted) _close(null);
   }
 
   Future<void> _pickDates() async {

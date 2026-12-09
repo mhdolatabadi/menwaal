@@ -2,6 +2,7 @@ import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
 import 'package:menval/app/motion.dart';
+import 'package:menval/app/design_tokens.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
@@ -91,6 +92,106 @@ class TaskTile extends StatelessWidget {
     final firstLine = descriptionPreview(task.description);
     final checklist = parseChecklist(task.description);
     final dated = (showDue && task.due != null) || task.deadline != null;
+    if (dense &&
+        !task.hasSubtasks &&
+        checklist.isEmpty &&
+        task.deadline == null &&
+        task.dates.durationMinutes == null &&
+        tag == null &&
+        labels.isEmpty &&
+        !stamped) {
+      return Semantics(
+        selected: selected,
+        child: Material(
+          color: selected
+              ? theme.colorScheme.primaryContainer
+              : theme.colorScheme.surface,
+          elevation: 3,
+          shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.18),
+          borderRadius: MenvalDesignTokens.radius,
+          clipBehavior: Clip.antiAlias,
+          child: PressDepth(
+            child: InkWell(
+              onTap: onOpen,
+              onLongPress: onLongPress,
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  Space.xs + subtaskIndent * depth,
+                  2,
+                  Space.xs,
+                  2,
+                ),
+                child: Row(
+                  children: [
+                    ?leading,
+                    _PriorityCheck(task: task, onToggle: onToggle),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      // Today uses SliverFillRemaining(hasScrollBody: false),
+                      // which queries intrinsic heights. Keep this subtree free
+                      // of LayoutBuilder so the row can answer that query.
+                      child: Builder(
+                        builder: (context) {
+                          final title = Text(
+                            task.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              decoration: done
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: done
+                                  ? theme.colorScheme.onSurfaceVariant
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          );
+                          if (!dated) return title;
+                          final dates = TaskDateLabels(
+                            task: task,
+                            showToday: showToday,
+                            showDue: showDue,
+                          );
+                          if (MediaQuery.sizeOf(context).width < 600 ||
+                              MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.xs,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  title,
+                                  const SizedBox(height: Space.xs),
+                                  dates,
+                                ],
+                              ),
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: title),
+                              const SizedBox(width: Space.sm),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 120,
+                                ),
+                                child: dates,
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    ?trailing,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final row = InkWell(
       onTap: onOpen,
       onLongPress: onLongPress,
@@ -111,7 +212,7 @@ class TaskTile extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: dense ? 6 : 12),
+                padding: EdgeInsets.symmetric(vertical: dense ? 4 : 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -119,14 +220,20 @@ class TaskTile extends StatelessWidget {
                       task.title,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        decoration: done ? TextDecoration.lineThrough : null,
-                        color: done
-                            ? theme.colorScheme.onSurfaceVariant
-                            : theme.colorScheme.onSurface,
-                      ),
+                      style:
+                          (dense
+                                  ? theme.textTheme.bodyMedium
+                                  : theme.textTheme.bodyLarge)
+                              ?.copyWith(
+                                decoration: done
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                                color: done
+                                    ? theme.colorScheme.onSurfaceVariant
+                                    : theme.colorScheme.onSurface,
+                              ),
                     ),
-                    if (firstLine.isNotEmpty) ...[
+                    if (!dense && firstLine.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         firstLine,
@@ -178,7 +285,7 @@ class TaskTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (!done && TrackerScope.of(context) != null)
+            if (!dense && !done && TrackerScope.of(context) != null)
               ListenableBuilder(
                 listenable: TrackerScope.of(context)!,
                 builder: (context, _) {
@@ -212,12 +319,18 @@ class TaskTile extends StatelessWidget {
       child: Material(
         color: selected
             ? theme.colorScheme.primaryContainer
+            : dense
+            ? theme.colorScheme.surface
             : Colors.transparent,
+        elevation: dense ? 3 : 0,
+        shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.18),
+        borderRadius: dense ? MenvalDesignTokens.radius : null,
+        clipBehavior: dense ? Clip.antiAlias : Clip.none,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             PressDepth(child: row),
-            if (divider)
+            if (divider && !dense)
               Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: Space.keyline + subtaskIndent * depth,
@@ -505,8 +618,8 @@ class _PriorityCheck extends StatelessWidget {
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 150),
-              width: 22,
-              height: 22,
+              width: MenvalDesignTokens.checkboxSize,
+              height: MenvalDesignTokens.checkboxSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: done

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/app/soft.dart';
+import 'package:menval/core/text/persian_digits.dart';
 import 'package:menval/features/focus/focus_controller.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 import 'package:menval/features/tasks/data/task.dart';
@@ -52,7 +53,6 @@ class TodayWorkspace extends StatelessWidget {
         return 0;
       });
     final tasks = [...todayOrdered, ...overdueTasks];
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         Space.gutter,
@@ -71,6 +71,30 @@ class TodayWorkspace extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (MediaQuery.sizeOf(context).width >= 840)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: Wrap(
+                  spacing: Space.md,
+                  runSpacing: Space.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'امروز',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      '${persianDigits(tasks.length)} کار باز',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    if (done != null)
+                      Text(
+                        '${persianDigits(done!)} انجام‌شده',
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                  ],
+                ),
+              ),
             if (tasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.xl),
@@ -85,14 +109,7 @@ class TodayWorkspace extends StatelessWidget {
               for (var index = 0; index < tasks.length; index++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Material(
-                    color: colors.surface,
-                    elevation: 3,
-                    shadowColor: colors.shadow.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(24),
-                    clipBehavior: Clip.antiAlias,
-                    child: rowBuilder(tasks[index], index == tasks.length - 1),
-                  ),
+                  child: rowBuilder(tasks[index], index == tasks.length - 1),
                 ),
             if (overdueTasks.isNotEmpty)
               Align(

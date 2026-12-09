@@ -223,6 +223,30 @@ void main() {
     expect(api.byTitle('Urgent').priority, TaskPriority.p1);
   });
 
+  testWidgets('desktop layout changes protect an unsaved task draft', (
+    tester,
+  ) async {
+    api.seed('p1', 'A');
+    await pumpView(tester, size: const Size(1024, 900));
+    await tester.tap(find.text('A'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('task-title')), 'Unsaved');
+    await tester.tap(find.byTooltip('نمایش بورد'));
+    await tester.pumpAndSettle();
+    expect(find.text('تغییرها ذخیره نشده‌اند'), findsOneWidget);
+    await tester.tap(find.text('ادامهٔ ویرایش'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('task-title')))
+          .controller!
+          .text,
+      'Unsaved',
+    );
+    expect(api.byTitle('A').title, 'A');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('completing offers undo', (tester) async {
     api.seed('p1', 'A');
     await pumpView(tester);
