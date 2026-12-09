@@ -71,7 +71,7 @@ void main() {
     await tester.pumpWidget(
       app(
         (from, to) async => [
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < 12; i++)
             Task(
               id: 'all-day-$i',
               projectId: 'inbox',
@@ -84,11 +84,18 @@ void main() {
     await tester.pumpAndSettle();
     final overflow = find.byKey(const ValueKey('week-all-day-more-2026-11-23'));
     expect(overflow, findsOneWidget);
-    expect(tester.getSize(overflow).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(overflow).height, inInclusiveRange(48, 64));
     await tester.tap(overflow);
     await tester.pumpAndSettle();
-    expect(find.text('کار تمام‌روز 2'), findsOneWidget);
-    await tester.tap(find.text('کار تمام‌روز 2'));
+    await tester.scrollUntilVisible(
+      find.text('کار تمام‌روز 11'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('کار تمام‌روز 11'));
     await tester.pumpAndSettle();
     expect(find.text('بستن'), findsOneWidget);
     expect(tester.takeException(), isNull);
