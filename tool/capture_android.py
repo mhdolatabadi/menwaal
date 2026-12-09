@@ -1,8 +1,10 @@
 """Capture the offline fixture on an ephemeral CI emulator, including OS insets."""
+import json
 import os
 import pathlib
 import re
 import subprocess
+import statistics
 import struct
 import time
 import xml.etree.ElementTree as ET
@@ -158,6 +160,21 @@ def start_fixture():
     time.sleep(8)
 
 
+def navigation_summary(lines):
+    samples = [json.loads(line) for line in lines]
+    metrics = []
+    for offset, label in enumerate(('Calendar', 'Habits', 'Tasks')):
+        group = samples[offset::3]
+        latency = [row['next_framework_frame_us'] / 1000 for row in group
+                   if row['next_framework_frame_us'] is not None]
+        slow = sum(row['over_16_7ms'] for row in group)
+        frames = sum(row['frames'] for row in group)
+        first = (f'{statistics.median(latency):.0f} ms median, {max(latency):.0f} ms max'
+                 if latency else 'no framework timing')
+        metrics.append(f'{label}: {first} ({len(latency)}/{len(group)} taps), {slow}/{frames} frames over 16.7 ms')
+    return ' | '.join(metrics)
+
+
 def measure_navigation():
     # Wait for the app's accessibility tree before sampling any frames.
     tabs = ('تقویم', 'عادت‌ها', 'کارها')
@@ -188,7 +205,7 @@ def measure_navigation():
     if len(lines) != len(labels):
         raise RuntimeError(f'Expected {len(labels)} navigation samples, got {len(lines)}')
     (OUT / 'navigation-perf.ndjson').write_bytes(b'\n'.join(lines) + b'\n')
-    print(f'Menval navigation measurements: {len(lines)} samples', flush=True)
+    print(f'::notice title=Android tab navigation (debug emulator)::{navigation_summary(lines)}', flush=True)
 
 
 def capture_core():

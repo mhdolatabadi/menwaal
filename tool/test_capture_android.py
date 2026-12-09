@@ -21,6 +21,17 @@ def tree(*nodes):
 
 
 class CaptureNavigationTest(unittest.TestCase):
+    def test_navigation_summary_groups_samples_by_destination(self):
+        rows = [
+            b'{"next_framework_frame_us": 10000, "frames": 2, "over_16_7ms": 0}',
+            b'{"next_framework_frame_us": 50000, "frames": 3, "over_16_7ms": 2}',
+            b'{"next_framework_frame_us": null, "frames": 0, "over_16_7ms": 0}',
+        ] * 3
+        self.assertIn('Calendar: 10 ms median, 10 ms max (3/3 taps), 0/6', capture.navigation_summary(rows))
+        self.assertIn('Habits: 50 ms median, 50 ms max (3/3 taps), 6/9', capture.navigation_summary(rows))
+        self.assertIn('Tasks: no framework timing (0/3 taps)', capture.navigation_summary(rows))
+
+
     def test_merged_labels_match_complete_lines_and_prefer_action(self):
         xml = tree(('عنوان', 'true', 'false'),
                    ('عنوان&#10;برگه ۲ از ۴', 'true', 'true'),
