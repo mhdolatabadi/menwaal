@@ -156,7 +156,9 @@ class CaptureNavigationTest(unittest.TestCase):
     def test_navigation_benchmark_waits_for_all_tabs_before_sampling(self):
         ready = tree(*[(label, 'true', 'true')
                        for label in ('تقویم', 'عادت‌ها', 'کارها')])
-        samples = b'MENVAL_NAV_PERF {}\n' * 9
+        # Samples carry the fields the app logs, so the summary can be built.
+        sample = b'{"next_framework_frame_us": 12000, "frames": 2, "over_16_7ms": 0}'
+        samples = (b'MENVAL_NAV_PERF ' + sample + b'\n') * 9
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(capture, 'OUT', pathlib.Path(directory)), \
                 patch.object(capture, 'window_xml',
@@ -166,7 +168,7 @@ class CaptureNavigationTest(unittest.TestCase):
             capture.measure_navigation()
             self.assertEqual(
                 (pathlib.Path(directory) / 'navigation-perf.ndjson').read_bytes(),
-                b'{}\n' * 9)
+                (sample + b'\n') * 9)
         self.assertEqual(snapshot.call_count, 2)
 
     def test_capture_groups_preserve_every_original_screenshot_once(self):
