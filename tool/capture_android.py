@@ -348,12 +348,13 @@ def capture_account():
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(3)
     open_drawer()
-    tap('جست‌وجو و فیلترها')
+    tap('جست‌وجو', wait_for='پاک کردن عبارت')
     capture('search-phone-ime-dark')
-    # Dismiss only the IME; the saved chip fills the real Persian query field.
-    adb('shell', 'input', 'keyevent', '4')
-    time.sleep(2)
-    tap('مطالعه')
+    # Submit an actual search through the keyboard instead of opening a saved
+    # filter. The preview has one priority-one task for the recurrence review.
+    adb('shell', 'input', 'text', 'p1')
+    adb('shell', 'input', 'keyevent', '66')
+    scroll_to('مطالعهٔ فصل اول کتاب')
     capture('search-phone-dark')
     adb('shell', 'cmd', 'uimode', 'night', 'no')
     capture('search-phone-light')
@@ -367,6 +368,7 @@ def capture_account():
     adb('shell', 'wm', 'size', 'reset')
     adb('shell', 'wm', 'density', 'reset')
     time.sleep(3)
+    scroll_to('مطالعهٔ فصل اول کتاب')
     tap('مطالعهٔ فصل اول کتاب')
     tap('تکرار کار')
     tap('تنظیم تکرار')

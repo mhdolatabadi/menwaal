@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:menwaal/app/app_theme.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:menwaal/features/home/home_screen.dart';
 import 'package:menwaal/features/habits/habits_controller.dart';
@@ -58,7 +57,6 @@ void main() {
           projects: projects,
           tasksApi: api,
           token: () => 'preview',
-          startView: StartView(),
         ),
       ),
     ),

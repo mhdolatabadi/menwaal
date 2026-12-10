@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:menwaal/core/api/api_client.dart';
@@ -115,7 +115,7 @@ void main() {
     expect(find.text('ورود به منوال'), findsOneWidget);
   });
 
-  testWidgets('signing in saves the token and opens today', (tester) async {
+  testWidgets('signing in saves the token and opens Tasks', (tester) async {
     final sessions = MemorySessionStore();
     await tester.pumpWidget(app(sessions: sessions));
     await tester.pumpAndSettle();
@@ -126,14 +126,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await sessions.readToken(), 'good-token');
-    expect(find.byType(DueTasksView), findsOneWidget);
+    expect(find.byType(ProjectTasksView), findsOneWidget);
   });
 
   testWidgets('restores a saved session straight into the app', (tester) async {
     await tester.pumpWidget(app(sessions: MemorySessionStore('good-token')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DueTasksView), findsOneWidget);
+    expect(find.byType(ProjectTasksView), findsOneWidget);
   });
 
   testWidgets('a rejected saved token stays locked for retry', (tester) async {
@@ -142,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('بازیابی ورود قبلی ممکن نشد'), findsOneWidget);
-    expect(find.byType(DueTasksView), findsNothing);
+    expect(find.byType(ProjectTasksView), findsNothing);
     expect(await sessions.readToken(), 'expired-token');
   });
 
@@ -190,7 +190,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(refreshAttempts, 1);
-      expect(find.byType(DueTasksView), findsOneWidget);
+      expect(find.byType(ProjectTasksView), findsOneWidget);
       expect(await saved.readToken(), 'good-token');
       // A stale refresh must not erase a concurrently rotated credential.
       expect(await refresh.readRefreshToken(), 'already-rotated');
@@ -228,7 +228,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(DueTasksView), findsOneWidget);
+    expect(find.byType(ProjectTasksView), findsOneWidget);
     expect(await saved.readToken(), 'new-access');
     expect(await refresh.readRefreshToken(), 'new-refresh');
   });
@@ -258,11 +258,8 @@ void main() {
       await tester.pumpWidget(
         app(sessions: saved, refreshCredentials: refresh, api: api),
       );
-      // The Today screen has ongoing animations; settling every scheduled
-      // frame is not a valid readiness signal for reconnect regressions.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(DueTasksView), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProjectTasksView), findsOneWidget);
       expect(await refresh.readRefreshToken(), 'still-valid-refresh');
     },
   );
@@ -296,7 +293,7 @@ void main() {
     expect(find.text('ورود به منوال'), findsOneWidget);
     expect(await saved.readToken(), 'expired-token');
     expect(await refresh.readRefreshToken(), 'invalid-refresh');
-    expect(find.byType(DueTasksView), findsNothing);
+    expect(find.byType(ProjectTasksView), findsNothing);
   });
 
   for (final outcome in [

@@ -1,7 +1,6 @@
 import 'package:menwaal/core/offline/offline_read_cache.dart';
 import 'package:menwaal/core/offline/offline_shell.dart';
 import 'package:flutter/material.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
@@ -33,7 +32,6 @@ class MenvalApp extends StatefulWidget {
     this.tasksApi,
     this.sectionsApi,
     this.calendarSettings,
-    this.startView,
     this.labelsApi,
     this.themePreferences,
     this.habitReminders,
@@ -50,8 +48,6 @@ class MenvalApp extends StatefulWidget {
   final SectionsApi? sectionsApi;
   final CalendarSettings? calendarSettings;
 
-  /// Which list opens first; per device.
-  final StartView? startView;
   final LabelsApi? labelsApi;
   final ThemePreferences? themePreferences;
 
@@ -90,9 +86,6 @@ class _MenvalAppState extends State<MenvalApp> {
   late final CalendarSettings _calendar =
       widget.calendarSettings ??
       (CalendarSettings(store: SecureCalendarSettingsStore())..load());
-  late final StartView _startView =
-      widget.startView ??
-      (StartView(store: SecureCalendarSettingsStore())..load());
 
   /// Tests that bring their own API get no platform reminders.
   late final HabitReminders? _reminders =
@@ -335,7 +328,6 @@ class _MenvalAppState extends State<MenvalApp> {
           sectionsApi: _sectionsApi,
           token: () => _session?.token,
           onLogout: _signOut,
-          startView: _startView,
           labelsApi: widget.labelsApi ?? _apiClient,
           habitReminders: _reminders,
         ),

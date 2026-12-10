@@ -5,7 +5,6 @@ import 'package:menwaal/core/api/api_client.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/core/offline/offline_read_cache.dart';
 import 'package:menwaal/core/offline/offline_shell.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:menwaal/features/auth/data/auth_models.dart';
 import 'package:menwaal/features/auth/session_store.dart';
@@ -357,7 +356,6 @@ void main() {
         apiClient: api,
         sessionStore: MemorySessionStore('t'),
         calendarSettings: CalendarSettings(),
-        startView: StartView(value: StartView.inbox),
         themePreferences: ThemePreferences(),
       ),
     );

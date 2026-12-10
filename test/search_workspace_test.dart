@@ -11,10 +11,12 @@ import 'package:menwaal/core/api/api_client.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/search/search_view.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menwaal/features/labels/application/labels_controller.dart';
 
 import 'support/fake_tasks_api.dart';
+import 'support/fake_scrum_api.dart';
 import 'support/fake_sections_api.dart';
 import 'support/fake_labels_api.dart';
 
@@ -22,7 +24,6 @@ class SearchFixture extends FakeTasksApi implements SearchApi {
   final requests = <Uri>[];
   bool fail = false;
   bool hasMore = false;
-  final filters = <Map<String, dynamic>>[];
   List<Map<String, dynamic>>? searchTasks;
   @override
   Future<Map<String, dynamic>> searchRequest(
@@ -51,23 +52,33 @@ class SearchFixture extends FakeTasksApi implements SearchApi {
         'has_more': hasMore,
       };
     }
-    if (method == 'POST') {
-      final saved = {'id': 'saved${filters.length}', ...body!};
-      filters.add(saved);
-      return {'filter': saved};
-    }
-    if (method == 'PUT') {
-      final id = uri.pathSegments.last;
-      final saved = {'id': id, ...body!};
-      filters[filters.indexWhere((f) => f['id'] == id)] = saved;
-      return {'filter': saved};
-    }
-    if (method == 'DELETE') filters.clear();
-    return {'filters': filters};
+    throw UnsupportedError('Unexpected search request: $method ${uri.path}');
   }
 }
 
 void main() {
+  test('Android preview search decodes both timed and dated tasks', () async {
+    final preview = FakeScrumApi();
+    final timed = preview.seed(
+      'inbox',
+      'Timed review',
+      dates: TaskDates(
+        due: TaskDue.at(DateTime(2026, 12, 10, 9), 'Asia/Tehran'),
+      ),
+    );
+    final recent = SearchPage.fromJson(
+      await preview.searchRequest('preview', 'GET', '/api/v1/search?q='),
+    );
+    expect(
+      recent.tasks.singleWhere((task) => task.id == timed.id).due,
+      timed.due,
+    );
+    final urgent = SearchPage.fromJson(
+      await preview.searchRequest('preview', 'GET', '/api/v1/search?q=p1'),
+    );
+    expect(urgent.tasks.single.title, 'مطالعهٔ فصل اول کتاب');
+  });
+
   setUpAll(() async {
     for (final font in [
       ('Vazirmatn', 'assets/fonts/Vazirmatn-Regular.ttf'),
@@ -171,46 +182,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('saved filter persists confirmed query and reloads selection', (
-    tester,
-  ) async {
-    final api = SearchFixture();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SearchWorkspace(
-          api: api,
-          tasks: api,
-          token: () => 'token',
-          projects: () => const [],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'p1');
-    await tester.tap(find.text('ذخیرهٔ فیلتر'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'نام فیلتر'),
-      'مهم‌ها',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'ذخیره'));
-    await tester.pumpAndSettle();
-    expect(api.filters.single['query'], 'p1');
-    expect(api.filters.single['group_by'], 'none');
-    // The saved filter is applied: its name heads the page.
-    expect(find.widgetWithText(AppBar, 'مهم‌ها'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'other');
-    await tester.tap(find.widgetWithText(InputChip, 'مهم‌ها'));
-    await tester.pumpAndSettle();
-    expect(
-      api.requests
-          .lastWhere((r) => r.path == '/api/v1/search')
-          .queryParameters['q'],
-      'p1',
-    );
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'search detail loads sections, children and shared label picker',
     (tester) async {

@@ -9,7 +9,6 @@ import 'package:menwaal/app/app_theme.dart';
 import 'package:menwaal/app/controls.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 import 'package:menwaal/features/habits/habit.dart';
@@ -131,7 +130,6 @@ void main() {
             projects: projects,
             tasksApi: api,
             token: () => 'fixture',
-            startView: StartView(value: StartView.today),
           ),
         ),
       ),
@@ -139,6 +137,20 @@ void main() {
     await tester.pumpAndSettle();
     return (api, key);
   }
+
+  testWidgets('desktop creates tasks at the end of the list', (tester) async {
+    await pump(tester, const Size(1440, 900), false);
+    final add = find.byTooltip('کار جدید');
+    final lastTask = find.byType(TaskTile).last;
+    await tester.ensureVisible(add);
+    expect(
+      tester.getRect(add).top,
+      greaterThan(tester.getRect(lastTask).bottom),
+    );
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
+  });
 
   testWidgets(
     'desktop opens details beside the list and protects editor drafts',
@@ -162,7 +174,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _capture(tester, key, 'workspace-detail-draft-1440-light');
-      await tester.tap(find.byTooltip('کار جدید'));
+      await tester.tap(find.byTooltip('بستن ویرایشگر'));
       await tester.pumpAndSettle();
       expect(find.text('تغییرها ذخیره نشده‌اند'), findsOneWidget);
       await tester.tap(find.text('ادامهٔ ویرایش'));
@@ -174,11 +186,13 @@ void main() {
             .text,
         'پیش‌نویس طراحی',
       );
-      await tester.tap(find.byTooltip('کار جدید'));
+      await tester.tap(find.byTooltip('بستن ویرایشگر'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('دور ریختن'));
       await tester.pumpAndSettle();
       expect(find.byType(TaskDetailEditor), findsNothing);
+      await tester.tap(find.byTooltip('کار جدید'));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('inline-task-title')),
         'کار تازه',

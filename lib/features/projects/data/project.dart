@@ -44,8 +44,8 @@ class Project {
 
   bool get isFolder => kind == ProjectKind.folder;
 
-  /// The name to show: the Inbox is always «صندوق ورودی».
-  String get displayName => isInbox ? 'صندوق ورودی' : name;
+  /// The built-in project is presented as the main Tasks list.
+  String get displayName => isInbox ? 'کارها' : name;
 
   Color get swatch => ProjectColor.parse(color);
 

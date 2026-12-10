@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -92,7 +91,6 @@ void main() {
               child: child!,
             ),
             home: HomeScreen(
-              startView: StartView(value: StartView.inbox),
               email: 'demo@example.com',
               projects: projects,
               tasksApi: api,
@@ -132,7 +130,7 @@ void main() {
           .first;
       if (layout.$1 != 'landscape-ime') {
         // The bar names the project wherever the list is.
-        expect(find.text('صندوق ورودی'), findsWidgets);
+        expect(find.text('کارها'), findsWidgets);
         // The last task scrolls clear of the capture bar.
         final last = find.text('خرید نان');
         await tester.scrollUntilVisible(last, 80, scrollable: taskList);

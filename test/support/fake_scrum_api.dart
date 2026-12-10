@@ -22,23 +22,9 @@ class FakeScrumApi extends FakeTasksApi
     Map<String, Object?>? body,
   }) async {
     final uri = Uri.parse(path);
-    if (verb == 'GET' && uri.path == '/api/v1/filters') {
-      return {
-        'filters': [
-          {
-            'id': 'preview-reading',
-            'name': 'مطالعه',
-            'query': 'مطالعه',
-            'sort': 'title',
-            'is_favorite': true,
-            'color': '#98503D',
-          },
-        ],
-      };
-    }
     if (verb == 'GET' && uri.path == '/api/v1/search') {
       final query = uri.queryParameters['q'] ?? '';
-      if (query != '' && query != 'مطالعه') {
+      if (query != '' && query != 'مطالعه' && query != 'p1') {
         throw UnsupportedError('Unsupported synthetic preview query');
       }
       return {
@@ -46,7 +32,9 @@ class FakeScrumApi extends FakeTasksApi
           for (final task in all)
             if (!isDeleted(task.id) &&
                 !task.isCompleted &&
-                (query.isEmpty || task.title.contains(query)))
+                (query.isEmpty ||
+                    task.title.contains(query) ||
+                    (query == 'p1' && task.priority == TaskPriority.p1)))
               _json(task),
         ],
         'has_more': false,
@@ -106,6 +94,7 @@ class FakeScrumApi extends FakeTasksApi
     seed(
       'inbox',
       'مطالعهٔ فصل اول کتاب',
+      priority: TaskPriority.p1,
       dates: const TaskDates(due: TaskDue(date: '2026-10-22')),
     );
     final a = seed('personal', 'مطالعهٔ فصل دوم کتاب');
@@ -252,6 +241,6 @@ class FakeScrumApi extends FakeTasksApi
     'completed_at': t.completedAt?.toIso8601String(),
     'parent_id': t.parentId,
     'label_ids': t.labelIds,
-    'due': t.due?.toJson(),
+    'due': t.due == null ? null : {'date': t.due!.date, ...t.due!.toJson()},
   };
 }

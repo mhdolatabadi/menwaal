@@ -13,14 +13,12 @@ import 'package:menwaal/features/habits/reminders/habit_reminders.dart';
 import 'package:menwaal/features/habits/reminders/local_reminders.dart';
 import 'package:menwaal/features/habits/reminders/task_due_preference.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
-import 'package:menwaal/features/search/filter_editor.dart';
 import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/search/search_view.dart';
 import 'package:menwaal/features/portability/export_api.dart';
 import 'package:menwaal/features/portability/export_dialog.dart';
 import 'package:menwaal/features/scrum/scrum.dart';
 import 'package:menwaal/features/scrum/scrum_view.dart';
-import 'package:menwaal/core/text/persian_digits.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/app/spacing.dart';
@@ -37,9 +35,7 @@ import 'package:menwaal/features/tasks/presentation/due_picker.dart';
 import 'package:menwaal/app/motion.dart';
 import 'package:menwaal/app/press_depth.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
-import 'package:menwaal/core/calendar/date_labels.dart';
 import 'package:menwaal/core/calendar/calendar_settings_dialog.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/features/labels/application/labels_controller.dart';
 import 'package:menwaal/features/labels/data/label.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
@@ -47,7 +43,7 @@ import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/projects/presentation/archived_projects_screen.dart';
 import 'package:menwaal/features/projects/presentation/project_sidebar.dart';
 import 'package:menwaal/core/api/api_client.dart';
-import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/label_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 
 /// Wide layouts keep the project list on screen; phones use a drawer.
@@ -63,7 +59,6 @@ class HomeScreen extends StatefulWidget {
     required this.tasksApi,
     required this.token,
     this.sectionsApi,
-    this.startView,
     this.labelsApi,
     this.habitReminders,
     this.settingsStore,
@@ -74,9 +69,6 @@ class HomeScreen extends StatefulWidget {
   final ProjectsController projects;
   final TasksApi tasksApi;
   final SectionsApi? sectionsApi;
-
-  /// Which list opens first; the Inbox when absent.
-  final StartView? startView;
 
   /// Labels, where the backend offers them.
   final LabelsApi? labelsApi;
@@ -102,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _section = 0;
 
   /// Where the app opens, and where Back returns to before leaving.
-  int _startSection = 0;
+  static const int _startSection = 0;
   bool _signingOut = false;
 
   /// Habits live in the shell so check-ins survive switching sections.
@@ -128,24 +120,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _habitCaptureError;
   HabitCreateAttempt _habitAttempt = HabitCreateAttempt();
 
-  /// A view across projects (امروز, پیش رو) instead of a project.
-  DueView? _view;
-
-  /// Open tasks due today or late, for the badge on «امروز».
-  int? _todayCount;
-
-  /// Whether the user has picked a list yet; until then the start view
-  /// may still arrive from storage.
-  bool _navigated = false;
-
   late final LabelsController? _labels = widget.labelsApi == null
       ? null
       : LabelsController(api: widget.labelsApi!, token: widget.token);
-
-  late final FiltersController? _filters = switch (widget.tasksApi) {
-    final SearchApi api => FiltersController(api: api, token: widget.token),
-    _ => null,
-  };
 
   /// Task reminder consent is opt-in, device-only and stays separate from
   /// the habit notification permission. No task contents are persisted here.
@@ -173,14 +150,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     widget.projects.addListener(_openTaskDueReminder);
     widget.projects.load();
     _labels?.load();
-    _filters?.load();
     _startReminders();
     if (widget.habitReminders is LocalHabitReminders) {
       unawaited(_loadTaskDuePreference());
     }
-    _applyStartView();
-    widget.startView?.addListener(_applyStartView);
-    _refreshCount();
   }
 
   @override
@@ -203,9 +176,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _events?.dispose();
     _eventCapture.dispose();
     _habitTitle.dispose();
-    widget.startView?.removeListener(_applyStartView);
     _labels?.dispose();
-    _filters?.dispose();
     super.dispose();
   }
 
@@ -277,9 +248,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (_section != 0 && _section != 1) await _switchSection(0);
     if (!mounted) return;
-    final selected = _section == 1 && _view == null && _labelId == null
-        ? _selected
-        : null;
+    final selected = _section == 1 && _labelId == null ? _selected : null;
     final target =
         selected != null && !selected.isFolder && !selected.isArchived
         ? selected
@@ -343,12 +312,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         capture,
         raw,
         calendar: CalendarScope.of(context).isJalali ? 'jalali' : 'gregorian',
-        defaultDay: _section == 0 ? DateTime.now() : null,
       );
       if (!mounted || token != widget.token()) return;
       _inlineTask.clear();
       _inlineDue = null;
-      _refreshCount();
       setState(() => _captureRevision++);
       _inlineFocus.requestFocus();
     } catch (error) {
@@ -541,25 +508,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _desktopToolbar() {
     final theme = Theme.of(context);
     final title = switch (_section) {
-      0 => 'امروز',
+      0 => 'کارها',
       4 => 'عادت‌ها',
       5 => 'تقویم',
-      _ =>
-        _labels?.byId(_labelId)?.tag ??
-            _view?.title ??
-            _selected?.displayName ??
-            'کارها',
+      _ => _labels?.byId(_labelId)?.tag ?? _selected?.displayName ?? 'کارها',
     };
     final subtitle = switch (_section) {
-      0 => [
-        formatDate(
-          DateTime.now(),
-          CalendarScope.of(context),
-          withWeekday: true,
-        ),
-        if (_todayCount != null)
-          '${persianDigits(_todayCount!)} کار باقی‌مانده',
-      ].join(' · '),
       4 => 'ثبت روزانه، مرور در بازهٔ دلخواه',
       _ => null,
     };
@@ -600,7 +554,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 16),
-            if (_section == 0 || _section == 1)
+            if (_section == 1 && _labelId != null)
               _desktopRoundButton(
                 tooltip: 'کار جدید',
                 icon: Icons.add_rounded,
@@ -930,34 +884,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   int _captureRevision = 0;
 
-  void _applyStartView() {
-    final start = widget.startView;
-    if (start == null || _navigated) return;
-    final today = start.value == StartView.today;
-    final view = today
-        ? null
-        : DueView.values.where((v) => v.name == start.value).firstOrNull;
-    setState(() {
-      _section = _startSection = today ? 0 : 1;
-      _view = view;
-    });
-  }
-
-  Future<void> _refreshCount() async {
-    final token = widget.token();
-    if (token == null) return;
-    try {
-      final today = DateTime.now();
-      final tasks = await widget.tasksApi.listDueTasks(
-        token,
-        to: DateTime(today.year, today.month, today.day),
-      );
-      if (mounted) setState(() => _todayCount = tasks.length);
-    } catch (_) {
-      // The badge is a hint; it stays as it was.
-    }
-  }
-
   /// The selected project, falling back to the Inbox when it disappears.
   Project? get _selected =>
       widget.projects.byId(_selectedId) ?? widget.projects.inbox;
@@ -965,29 +891,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _select(Project project) async {
     if (!await _workspaceEdits.canLeave() || !mounted) return;
     _captureDestinationChanged();
-    _navigated = true;
-    _refreshCount();
     setState(() {
       _section = 1;
       _selectedId = project.id;
-      _view = null;
-      _labelId = null;
-    });
-    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
-      Navigator.pop(context);
-    }
-  }
-
-  Future<void> _selectView(DueView view) async {
-    if (!await _workspaceEdits.canLeave() || !mounted) return;
-    _captureDestinationChanged();
-    _navigated = true;
-    _refreshCount();
-    // Today has its own destination; the other views open under کارها.
-    final today = view == DueView.today;
-    setState(() {
-      _section = today ? 0 : 1;
-      _view = today ? null : view;
       _labelId = null;
     });
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
@@ -998,11 +904,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _selectLabel(Label label) async {
     if (!await _workspaceEdits.canLeave() || !mounted) return;
     _captureDestinationChanged();
-    _navigated = true;
     setState(() {
       _section = 1;
       _labelId = label.id;
-      _view = null;
     });
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.pop(context);
@@ -1157,17 +1061,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _switchSection(int section) async {
     if (!await _workspaceEdits.canLeave() || !mounted) return;
     _captureDestinationChanged();
-    _navigated = true;
     setState(() {
       if (section != _section) _eventComposerVisible = false;
       _section = section;
+      if (section == 0) {
+        _selectedId = null;
+        _labelId = null;
+      }
     });
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.pop(context);
     }
   }
 
-  void _openSearch(SearchApi api, {SavedFilter? filter}) {
+  void _openSearch(SearchApi api) {
     _scaffoldKey.currentState?.closeDrawer();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1176,8 +1083,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           tasks: widget.tasksApi,
           sections: widget.sectionsApi,
           labels: _labels,
-          filters: _filters,
-          initialFilter: filter,
           token: widget.token,
           projects: () => widget.projects.projects,
         ),
@@ -1185,43 +1090,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _newFilter() async {
-    final filters = _filters;
-    if (filters == null) return;
-    final saved = await showFilterEditor(
-      context,
-      controller: filters,
-      projectNames: [
-        for (final p in widget.projects.projects)
-          if (!p.isInbox) p.name,
-      ],
-      labelNames: [for (final l in _labels?.labels ?? const []) l.name],
-    );
-    if (saved != null && mounted && widget.tasksApi is SearchApi) {
-      _openSearch(widget.tasksApi as SearchApi, filter: saved);
-    }
-  }
-
   Widget _sidebar({bool desktop = false}) => ProjectSidebar(
     controller: widget.projects,
-    selectedId: _section == 1 && _view == null && _labelId == null
-        ? _selected?.id
-        : null,
+    selectedId: _section == 1 && _labelId == null ? _selected?.id : null,
     labels: _labels,
-    filters: _filters,
-    onSelectFilter: switch (widget.tasksApi) {
-      final SearchApi api => (filter) => _openSearch(api, filter: filter),
-      _ => null,
-    },
-    onNewFilter: _filters == null ? null : _newFilter,
     selectedLabelId: _labelId,
     onSelectLabel: _selectLabel,
-    selectedView: _section == 0
-        ? DueView.today
-        : (_section == 1 ? _view : null),
     onSelect: _select,
-    onSelectView: _selectView,
-    viewCounts: {DueView.today: ?_todayCount},
     onOpenArchived: _openArchived,
     header: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1237,7 +1112,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           : null,
       email: widget.email,
       onLogout: _signOutFromHome,
-      startView: widget.startView,
       exportApi: widget.tasksApi is ExportApi
           ? widget.tasksApi as ExportApi
           : null,
@@ -1284,31 +1158,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return ListenableBuilder(
           listenable: Listenable.merge([widget.projects, ?_labels]),
           builder: (context, _) {
-            final selected = _selected;
-            final view = _view;
+            final selected = _section == 0 ? widget.projects.inbox : _selected;
             final label = _labels?.byId(_labelId);
-            final Widget content = _section == 0
-                ? DueTasksView(
-                    key: const ValueKey(DueView.today),
-                    view: DueView.today,
-                    api: widget.tasksApi,
-                    token: widget.token,
-                    projects: () => widget.projects.projects,
-                    onOpenProject: _select,
-                    labels: _labels,
-                    sectionsApi: widget.sectionsApi,
-                    refreshRevision: _captureRevision,
-                    showQuickCapture: false,
-                    hideHeader: true,
-                    inlineCapture: wide && _captureVisible
-                        ? _captureBar(embedded: true)
-                        : null,
-                    habits: _habits,
-                    onOpenHabits: _habits == null
-                        ? null
-                        : () => _switchSection(4),
-                  )
-                : _section == 5
+            final listFooter = !wide
+                ? null
+                : _captureVisible
+                ? _captureBar(embedded: true)
+                : _desktopRoundButton(
+                    tooltip: 'کار جدید',
+                    icon: Icons.add_rounded,
+                    onPressed: _quickAdd,
+                  );
+            final Widget content = _section == 5
                 ? TaskCalendarView(
                     key: const ValueKey('embedded-week-calendar'),
                     embedded: true,
@@ -1326,30 +1187,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     embedded: true,
                   )
                 : label != null
-                ? DueTasksView(
+                ? LabelTasksView(
                     key: ValueKey('label-${label.id}'),
                     refreshRevision: _captureRevision,
-                    showQuickCapture: false,
-                    view: DueView.all,
                     label: label,
-                    labels: _labels,
+                    labels: _labels!,
                     api: widget.tasksApi,
                     token: widget.token,
                     projects: () => widget.projects.projects,
-                    onOpenProject: _select,
-                    sectionsApi: widget.sectionsApi,
-                  )
-                : view != null
-                ? DueTasksView(
-                    key: ValueKey(view),
-                    refreshRevision: _captureRevision,
-                    showQuickCapture: false,
-                    view: view,
-                    api: widget.tasksApi,
-                    token: widget.token,
-                    projects: () => widget.projects.projects,
-                    onOpenProject: _select,
-                    labels: _labels,
                     sectionsApi: widget.sectionsApi,
                   )
                 : selected == null
@@ -1373,6 +1218,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       moveTargets: () => widget.projects.projects,
                       labels: _labels,
                       refreshRevision: _captureRevision,
+                      listFooter: listFooter,
                       showQuickCapture: false,
                     ),
                   )
@@ -1384,9 +1230,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     sectionsApi: widget.sectionsApi,
                     token: widget.token,
                     moveTargets: () => widget.projects.projects,
-                    showTitle: true,
+                    showTitle: !wide,
                     refreshRevision: _captureRevision,
                     showQuickCapture: false,
+                    listFooter: listFooter,
                     labels: _labels,
                   );
             // Keep the project transition. Primary tabs replace the old
@@ -1590,7 +1437,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                         if (_habitCaptureVisible &&
                                             _section == 4)
                                           _habitCapture(),
-                                        if (_captureVisible && _section == 1)
+                                        if (_captureVisible &&
+                                            _section == 1 &&
+                                            _labelId != null)
                                           _captureBar(),
                                         Expanded(
                                           child: KeyedSubtree(
@@ -1621,7 +1470,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
-enum _AccountAction { calendar, calendarConnections, startView, export, logout }
+enum _AccountAction { calendar, calendarConnections, export, logout }
 
 /// The app's mark and name at the top of the sidebar.
 class _Brand extends StatelessWidget {
@@ -1658,7 +1507,6 @@ class _AccountRow extends StatelessWidget {
   const _AccountRow({
     required this.email,
     required this.onLogout,
-    this.startView,
     this.exportApi,
     this.calendarConnectionsApi,
     required this.token,
@@ -1666,7 +1514,6 @@ class _AccountRow extends StatelessWidget {
 
   final String email;
   final VoidCallback onLogout;
-  final StartView? startView;
   final ExportApi? exportApi;
   final CalendarConnectionsApi? calendarConnectionsApi;
   final String? Function() token;
@@ -1732,7 +1579,6 @@ class _AccountRow extends StatelessWidget {
             ),
           ),
         ),
-        _AccountAction.startView => _pickStartView(context, startView!),
         _AccountAction.export => showAccountExport(context, exportApi!, token),
         _AccountAction.logout => onLogout(),
       },
@@ -1750,14 +1596,6 @@ class _AccountRow extends StatelessWidget {
             child: ListTile(
               leading: Icon(Icons.event_available_outlined),
               title: Text('اتصال تقویم‌ها'),
-            ),
-          ),
-        if (startView != null)
-          const PopupMenuItem(
-            value: _AccountAction.startView,
-            child: ListTile(
-              leading: Icon(Icons.home_outlined),
-              title: Text('صفحهٔ آغاز'),
             ),
           ),
         if (exportApi != null)
@@ -1792,7 +1630,7 @@ class _SearchField extends StatelessWidget {
       child: Semantics(
         container: true,
         button: true,
-        label: 'جست‌وجو و فیلترها',
+        label: 'جست‌وجو',
         excludeSemantics: true,
         child: SoftWell(
           radius: SidebarRow.radius,
@@ -1843,36 +1681,6 @@ class _SearchField extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Picks which list opens first on this device.
-Future<void> _pickStartView(BuildContext context, StartView start) async {
-  final choices = [
-    (StartView.today, DueView.today.title),
-    (StartView.inbox, 'صندوق ورودی'),
-    for (final v in DueView.values)
-      if (v != DueView.today) (v.name, v.title),
-  ];
-  final picked = await showDialog<String>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text('صفحهٔ آغاز'),
-      children: [
-        RadioGroup<String>(
-          groupValue: start.value,
-          onChanged: (value) => Navigator.pop(context, value),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (value, label) in choices)
-                RadioListTile<String>(value: value, title: Text(label)),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-  if (picked != null) await start.set(picked);
 }
 
 /// Shown until the projects (and so the Inbox) have loaded.
