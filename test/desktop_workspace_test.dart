@@ -140,6 +140,21 @@ void main() {
     return (api, key);
   }
 
+  testWidgets('desktop add action is next to the RTL Today heading', (
+    tester,
+  ) async {
+    await pump(tester, const Size(1440, 900), false);
+    final heading = tester.getRect(find.text('امروز').first);
+    final add = find.byTooltip('کار جدید');
+    final button = tester.getRect(add);
+    expect(button.center.dy, closeTo(heading.center.dy, 1));
+    expect(heading.left - button.right, inInclusiveRange(0, 16));
+
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
+  });
+
   testWidgets('desktop shows one workspace panel and protects editor drafts', (
     tester,
   ) async {

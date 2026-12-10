@@ -579,12 +579,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 27,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 27,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (_section == 0 || _section == 1) ...[
+                        const SizedBox(width: Space.sm),
+                        _desktopRoundButton(
+                          tooltip: 'کار جدید',
+                          icon: Icons.add_rounded,
+                          onPressed: _quickAdd,
+                        ),
+                      ],
+                    ],
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 3),
@@ -600,12 +614,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 16),
-            if (_section == 0 || _section == 1)
-              _desktopRoundButton(
-                tooltip: 'کار جدید',
-                icon: Icons.add_rounded,
-                onPressed: _quickAdd,
-              ),
             if (_section == 4)
               _desktopRoundButton(
                 tooltip: 'عادت جدید',
