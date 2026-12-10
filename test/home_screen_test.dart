@@ -396,13 +396,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.all.where((p) => p.name == 'Work'), isEmpty);
-    expect(
-      find.descendant(
-        of: find.byType(ProjectTasksView),
-        matching: find.text('کارها'),
-      ),
-      findsOneWidget,
-    );
+    final list = tester.widget<ProjectTasksView>(find.byType(ProjectTasksView));
+    expect(list.project.isInbox, isTrue);
   });
 
   testWidgets('a long press opens a project row menu on touch', (tester) async {
