@@ -5,7 +5,6 @@ import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/core/calendar/date_labels.dart';
-import 'package:menwaal/features/focus/focus_controller.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
@@ -23,11 +22,9 @@ const _inbox = Project(
 void main() {
   final today = dayOf(DateTime.now());
   late FakeTasksApi api;
-  late FocusController focus;
 
   setUp(() {
     api = FakeTasksApi();
-    focus = FocusController();
     api.seed(
       'inbox',
       'مرور یادداشت‌ها',
@@ -35,11 +32,8 @@ void main() {
     );
   });
 
-  tearDown(() => focus.dispose());
-
   Future<void> pump(
     WidgetTester tester, {
-    VoidCallback? onOpenFocus,
     Size size = const Size(400, 900),
     double textScale = 1,
     bool dark = false,
@@ -65,8 +59,6 @@ void main() {
               token: () => 'token',
               projects: () => const [_inbox],
               onOpenProject: (_) {},
-              focus: focus,
-              onOpenFocus: onOpenFocus,
             ),
           ),
         ),
@@ -78,7 +70,7 @@ void main() {
   testWidgets('Today shows one task list without categories or dashboard', (
     tester,
   ) async {
-    await pump(tester, onOpenFocus: () {});
+    await pump(tester);
     final workspace = find.byType(TodayWorkspace);
     expect(workspace, findsOneWidget);
     expect(find.text('مرور یادداشت‌ها'), findsOneWidget);

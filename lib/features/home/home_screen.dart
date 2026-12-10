@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:menwaal/app/app_configuration.dart';
-import 'package:menwaal/features/focus/focus_session_storage.dart';
 import 'package:menwaal/features/calendar/task_calendar_view.dart';
 import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 import 'package:menwaal/features/habits/habit.dart';
@@ -22,15 +21,11 @@ import 'package:menwaal/features/portability/export_dialog.dart';
 import 'package:menwaal/features/scrum/scrum.dart';
 import 'package:menwaal/features/scrum/scrum_view.dart';
 import 'package:menwaal/core/text/persian_digits.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
-import 'package:menwaal/features/time_tracking/time_tracking_view.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/app/spacing.dart';
 import 'package:menwaal/core/widgets/hover_reveal.dart';
 import 'package:menwaal/app/surfaces.dart';
-import 'package:menwaal/features/focus/focus_controller.dart';
-import 'package:menwaal/features/focus/focus_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:menwaal/features/tasks/application/quick_capture.dart';
@@ -72,7 +67,6 @@ class HomeScreen extends StatefulWidget {
     this.labelsApi,
     this.habitReminders,
     this.settingsStore,
-    this.focusSessionStorage,
   });
 
   final String email;
@@ -94,9 +88,6 @@ class HomeScreen extends StatefulWidget {
   /// secure device store when null.
   final CalendarSettingsStore? settingsStore;
 
-  /// Optional injectable store for deterministic restart tests.
-  final FocusSessionStorage? focusSessionStorage;
-
   /// The current access token; null once signed out.
   final String? Function() token;
 
@@ -112,19 +103,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Where the app opens, and where Back returns to before leaving.
   int _startSection = 0;
-  final _focus = FocusController();
-  late final FocusSessionStorage _focusStorage =
-      widget.focusSessionStorage ??
-      FocusSessionStorage(
-        account: widget.email,
-        server: AppConfiguration.apiBaseUri?.origin ?? 'local',
-      );
-  Future<void> _focusWrites = Future<void>.value();
-  String? _lastFocusPayload;
-  bool _restoringFocus = true;
   bool _signingOut = false;
-  bool _focusWasFinished = false;
-  late final TimeTracker? _tracker;
 
   /// Habits live in the shell so check-ins survive switching sections.
   late final HabitsController? _habits = widget.tasksApi is HabitsApi
@@ -148,8 +127,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _habitSaving = false;
   String? _habitCaptureError;
   HabitCreateAttempt _habitAttempt = HabitCreateAttempt();
-  Task? _focusTask;
-  String? _focusEntry;
 
   /// A view across projects (امروز, پیش رو) instead of a project.
   DueView? _view;
@@ -190,16 +167,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     FocusManager.instance.addEarlyKeyEventHandler(_quickKey);
-    _tracker = widget.tasksApi is TimeApi
-        ? TimeTracker(api: widget.tasksApi as TimeApi, token: widget.token)
-        : null;
-    _tracker?.focusTask = _startTaskFocus;
-    _tracker?.addListener(_trackerChanged);
-    _focus.addListener(_focusChanged);
-    unawaited(_restoreFocus());
     if (widget.tasksApi case final ApiClient api) {
-      api.completedTask.addListener(_completedTime);
-      api.taskChanges.addListener(_refreshTracker);
       api.taskChanges.addListener(_taskDataChanged);
     }
     widget.projects.addListener(_openTaskDueReminder);
@@ -219,14 +187,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     FocusManager.instance.removeEarlyKeyEventHandler(_quickKey);
     if (widget.tasksApi case final ApiClient api) {
-      api.completedTask.removeListener(_completedTime);
-      api.taskChanges.removeListener(_refreshTracker);
       api.taskChanges.removeListener(_taskDataChanged);
     }
     widget.projects.removeListener(_openTaskDueReminder);
-    _tracker?.removeListener(_trackerChanged);
-    _tracker?.dispose();
-    _focus.removeListener(_focusChanged);
     WidgetsBinding.instance.removeObserver(this);
     widget.habitReminders?.opened.removeListener(_openReminder);
     if (widget.habitReminders case final LocalHabitReminders local) {
@@ -240,122 +203,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _events?.dispose();
     _eventCapture.dispose();
     _habitTitle.dispose();
-    _focus.dispose();
     widget.startView?.removeListener(_applyStartView);
     _labels?.dispose();
     _filters?.dispose();
     super.dispose();
   }
 
-  /// Restore only local focus presentation. Server entries remain the source
-  /// of truth for linked work; a missing/disconnected entry pauses focus.
-  Future<void> _restoreFocus() async {
-    final saved = await _focusStorage.read();
-    if (!mounted || _signingOut) return;
-    if (saved != null &&
-        !_focus.running &&
-        _focus.taskTitle == null &&
-        _focus.minutes == 25 &&
-        _focus.remaining == const Duration(minutes: 25)) {
-      DateTime? deadline = saved.deadlineMs == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(saved.deadlineMs!);
-      var remaining = Duration(milliseconds: saved.remainingMs);
-      var finished = saved.finished;
-      if (saved.entryId != null && deadline != null) {
-        await _tracker?.load();
-        if (!mounted || _signingOut) return;
-        if (_tracker?.error == null &&
-            _tracker?.active?.id == saved.entryId &&
-            _tracker?.active?.source == 'focus') {
-          _focusEntry = saved.entryId;
-        } else {
-          // Do not imply that offline or server-ended work is still tracked.
-          final left = deadline.difference(DateTime.now());
-          remaining = left > Duration.zero ? left : Duration.zero;
-          finished = left <= Duration.zero;
-          deadline = null;
-        }
-      }
-      if (saved.taskId != null) {
-        _focusTask = Task(
-          id: saved.taskId!,
-          projectId: '',
-          title: saved.taskTitle ?? '',
-        );
-      }
-      _focus.restoreState(
-        mode: saved.minutes,
-        remaining: remaining,
-        deadline: deadline,
-        title: saved.taskTitle,
-        wasFinished: finished,
-      );
-      _focusWasFinished = _focus.finished;
-    }
-    _restoringFocus = false;
-    _persistFocus();
-  }
-
-  void _persistFocus() {
-    if (_restoringFocus || _signingOut) return;
-    final state = FocusSessionData(
-      minutes: _focus.minutes,
-      remainingMs: _focus.running ? 0 : _focus.remaining.inMilliseconds,
-      deadlineMs: _focus.deadline?.millisecondsSinceEpoch,
-      taskTitle: _focus.taskTitle,
-      taskId: _focusTask?.id,
-      entryId: _focusEntry,
-      finished: _focus.finished,
-    );
-    final payload = state.encode();
-    if (_lastFocusPayload == payload) return; // Not once per timer tick.
-    _lastFocusPayload = payload;
-    _focusWrites = _focusWrites
-        .then((_) => _focusStorage.save(state))
-        .catchError((_) {});
-  }
-
-  Future<void> _signOutFromHome() async {
+  void _signOutFromHome() {
     if (_signingOut) return;
     _signingOut = true;
-    // Sign-out is a primary navigation action, never wait for local storage.
-    // Queue deletion after older writes so they cannot resurrect the snapshot.
     widget.onLogout();
-    await _focusWrites;
-    try {
-      await _focusStorage.save(null);
-    } catch (_) {
-      // Logout already took effect, even with unavailable device storage.
-    }
-  }
-
-  /// A finished session is announced wherever the user is, not only on
-  /// the focus screen.
-  void _focusChanged() {
-    final finished = _focus.finished;
-    if (!_restoringFocus && finished && !_focusWasFinished && mounted) {
-      HapticFeedback.heavyImpact();
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              _focus.minutes == 25
-                  ? 'جلسهٔ تمرکز تمام شد.'
-                  : 'استراحت تمام شد.',
-            ),
-            action: _section == 2
-                ? null
-                : SnackBarAction(
-                    label: 'تمرکز',
-                    onPressed: () => _switchSection(2),
-                  ),
-          ),
-        );
-    }
-    _focusWasFinished = finished;
-    _persistFocus();
   }
 
   bool _quickAdding = false;
@@ -687,8 +544,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       0 => 'امروز',
       4 => 'عادت‌ها',
       5 => 'تقویم',
-      2 => 'تمرکز',
-      3 => 'زمان‌ها',
       _ =>
         _labels?.byId(_labelId)?.tag ??
             _view?.title ??
@@ -1075,143 +930,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   int _captureRevision = 0;
 
-  void _refreshTracker() {
-    _tracker?.load();
-  }
-
-  void _trackerChanged() {
-    if (_focusEntry != null && _tracker?.active?.id != _focusEntry) {
-      _focus.pause();
-      _focusEntry = null;
-      _persistFocus();
-    }
-  }
-
-  void _startTaskFocus(Task task) {
-    if (_focus.running) {
-      _startFocus(task.title);
-      return;
-    }
-    _startFocus(task.title);
-    _focusTask = task;
-    _persistFocus();
-  }
-
-  Future<bool> _beforeFocusStart() async {
-    final tracker = _tracker, task = _focusTask;
-    if (tracker == null || task == null || _focus.minutes != 25) return true;
-    if (tracker.active case final active?) {
-      final yes = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('ثبت زمان دیگری فعال است'),
-          content: Text(
-            'ثبت «${active.title}» متوقف و تمرکز روی «${task.title}» شروع شود؟',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('انصراف'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('توقف و شروع'),
-            ),
-          ],
-        ),
-      );
-      if (yes != true || !await tracker.stop(active)) return false;
-    }
-    final ok = await tracker.start(
-      task,
-      focusSeconds: _focus.remaining.inSeconds.clamp(1, 1500),
-    );
-    if (ok) {
-      _focusEntry = tracker.active?.id;
-      _persistFocus();
-      final end = tracker.active?.plannedEnd;
-      if (end != null) {
-        final remaining = end.difference(tracker.now);
-        if (remaining <= Duration.zero) {
-          await tracker.load();
-          return false;
-        }
-        _focus.restoreRemaining(remaining);
-      }
-    }
-    return ok;
-  }
-
-  Future<bool> _beforeFocusPause() async {
-    final active = _tracker?.active;
-    if (active != null && active.id == _focusEntry) {
-      return _tracker!.stop(active);
-    }
-    return true;
-  }
-
-  Future<void> _completedTime() async {
-    final tracker = _tracker;
-    if (tracker == null) return;
-    final task = (widget.tasksApi as ApiClient).completedTask.value;
-    if (task == null) return;
-    await tracker.load();
-    try {
-      final report = await tracker.fetch(taskId: task.id);
-      if (!mounted || report.seconds > 0 || report.entries.isNotEmpty) return;
-      await showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        builder: (sheetContext) => Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'برای «${task.title}» چقدر وقت گذاشتید؟',
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final minutes in [15, 30, 60])
-                    OutlinedButton(
-                      onPressed: () async {
-                        Navigator.pop(sheetContext);
-                        final end = DateTime.now();
-                        await tracker.save(
-                          task,
-                          end.subtract(Duration(minutes: minutes)),
-                          end,
-                          timeKey(),
-                        );
-                      },
-                      child: Text('${persianDigits(minutes)} دقیقه'),
-                    ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      manualTime(context, tracker, task);
-                    },
-                    child: const Text('ورود دستی'),
-                  ),
-                ],
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(sheetContext),
-                child: const Text('فعلاً نه'),
-              ),
-            ],
-          ),
-        ),
-      );
-    } catch (_) {
-      /* Completion remains successful when time reporting is unavailable. */
-    }
-  }
-
   void _applyStartView() {
     final start = widget.startView;
     if (start == null || _navigated) return;
@@ -1325,7 +1043,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _focus.refresh();
       _habits?.load();
       _taskDataChanged();
     }
@@ -1450,48 +1167,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _startFocus(String? title) {
-    if (_focus.running && _focus.taskTitle != title) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('جلسهٔ قبلی هنوز در حال اجراست؛ ابتدا آن را مکث کنید.'),
-        ),
-      );
-    }
-    if (!_focus.running) {
-      _focusTask = null;
-      if (_focus.taskTitle != title || _focus.minutes != 25) _focus.choose(25);
-      _focus.taskTitle = title;
-      _persistFocus();
-    }
-    _switchSection(2);
-  }
-
-  /// The remaining time while a session runs, for the focus destination.
-  String? get _focusBadge {
-    if (!_focus.running) return null;
-    final seconds = _focus.remaining.inSeconds;
-    return persianDigits(
-      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
-    );
-  }
-
   void _openSearch(SearchApi api, {SavedFilter? filter}) {
     _scaffoldKey.currentState?.closeDrawer();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TrackerScope(
-          tracker: _tracker,
-          child: SearchWorkspace(
-            api: api,
-            tasks: widget.tasksApi,
-            sections: widget.sectionsApi,
-            labels: _labels,
-            filters: _filters,
-            initialFilter: filter,
-            token: widget.token,
-            projects: () => widget.projects.projects,
-          ),
+        builder: (_) => SearchWorkspace(
+          api: api,
+          tasks: widget.tasksApi,
+          sections: widget.sectionsApi,
+          labels: _labels,
+          filters: _filters,
+          initialFilter: filter,
+          token: widget.token,
+          projects: () => widget.projects.projects,
         ),
       ),
     );
@@ -1548,7 +1236,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ? widget.tasksApi as CalendarConnectionsApi
           : null,
       email: widget.email,
-      onLogout: () => unawaited(_signOutFromHome()),
+      onLogout: _signOutFromHome,
       startView: widget.startView,
       exportApi: widget.tasksApi is ExportApi
           ? widget.tasksApi as ExportApi
@@ -1557,25 +1245,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ),
     // On a phone these are already in the bottom bar.
     tools: [
-      for (final (index, icon, title) in [
-        (2, Icons.timelapse_outlined, 'تمرکز'),
-        if (_tracker != null) (3, Icons.timer_outlined, 'زمان‌ها'),
-      ])
-        SidebarRow(
-          selected: _section == index,
-          child: ListTile(
-            leading: Icon(icon),
-            title: Text(title),
-            trailing: index == 2 && _focusBadge != null
-                ? Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: Text(_focusBadge!),
-                  )
-                : null,
-            selected: _section == index,
-            onTap: () => _switchSection(index),
-          ),
-        ),
       if (widget.habitReminders is LocalHabitReminders)
         SidebarRow(
           key: const ValueKey('tool-task-due-notifications'),
@@ -1634,8 +1303,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     inlineCapture: wide && _captureVisible
                         ? _captureBar(embedded: true)
                         : null,
-                    focus: _focus,
-                    onOpenFocus: () => _switchSection(2),
                     habits: _habits,
                     onOpenHabits: _habits == null
                         ? null
@@ -1651,26 +1318,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         setState(() => _eventComposerVisible = visible),
                     loadTasks: _loadCalendarTasks,
                   )
-                : _section == 2
-                ? FocusView(
-                    key: const ValueKey('focus-view'),
-                    controller: _focus,
-                    beforeStart: _beforeFocusStart,
-                    beforePause: _beforeFocusPause,
-                    timeLinked: _tracker != null && _focusTask != null,
-                  )
                 : _section == 4 && _habits != null
                 ? HabitsView(
                     key: const ValueKey('habits-view'),
                     controller: _habits,
                     onQuickAdd: _quickAdd,
                     embedded: true,
-                  )
-                : _section == 3 && _tracker != null
-                ? TimeTrackingView(
-                    tracker: _tracker,
-                    tasksApi: widget.tasksApi,
-                    projects: widget.projects,
                   )
                 : label != null
                 ? DueTasksView(
@@ -1738,19 +1391,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   );
             // Keep the project transition. Primary tabs replace the old
             // page immediately so two scrolling views don't paint together.
-            final page = TrackerScope(
-              tracker: _tracker,
-              child: _section == 1
-                  ? AnimatedSwitcher(
-                      duration: Motion.of(context, Motion.standard),
-                      switchInCurve: Motion.enter,
-                      switchOutCurve: Motion.exit,
-                      transitionBuilder: (child, animation) =>
-                          FadeTransition(opacity: animation, child: child),
-                      child: content,
-                    )
-                  : content,
-            );
+            final page = _section == 1
+                ? AnimatedSwitcher(
+                    duration: Motion.of(context, Motion.standard),
+                    switchInCurve: Motion.enter,
+                    switchOutCurve: Motion.exit,
+                    transitionBuilder: (child, animation) =>
+                        FadeTransition(opacity: animation, child: child),
+                    child: content,
+                  )
+                : content;
             if (!wide) {
               final composer = switch (_section) {
                 4 when _habitCaptureVisible => _habitCapture(),
@@ -1886,12 +1536,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   decoration: Soft.workspaceGround(context),
                   child: Column(
                     children: [
-                      if (_tracker != null)
-                        ActiveTimeBar(
-                          tracker: _tracker,
-                          onOpen: () => _switchSection(3),
-                        ),
-                      if (_tracker != null) TrackerMessage(tracker: _tracker),
                       Expanded(
                         child: KeyedSubtree(
                           key: const ValueKey('workspace-content'),
@@ -1908,12 +1552,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               drawerEnableOpenDragGesture: false,
               drawer: Drawer(
                 backgroundColor: Soft.ground(context),
-                child: ListenableBuilder(
-                  listenable: _focus,
-                  builder: (context, _) => DecoratedBox(
-                    decoration: Soft.workspaceGround(context),
-                    child: _sidebar(),
-                  ),
+                child: DecoratedBox(
+                  decoration: Soft.workspaceGround(context),
+                  child: _sidebar(),
                 ),
               ),
               body: DecoratedBox(
@@ -1946,13 +1587,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                         _desktopTopbar(),
                                         const SizedBox(height: Space.lg),
                                         _desktopToolbar(),
-                                        if (_tracker != null)
-                                          ActiveTimeBar(
-                                            tracker: _tracker,
-                                            onOpen: () => _switchSection(3),
-                                          ),
-                                        if (_tracker != null)
-                                          TrackerMessage(tracker: _tracker),
                                         if (_habitCaptureVisible &&
                                             _section == 4)
                                           _habitCapture(),

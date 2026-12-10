@@ -78,14 +78,6 @@ func NewHandler(config Config) http.Handler {
 		if data, ok := config.Store.(loopHabitsStore); ok {
 			mux.HandleFunc("POST /api/v1/habits/import/loop", loopHabitsHandler(auth, data))
 		}
-		if data, ok := config.Store.(timeStore); ok {
-			handler := timeHandler(auth, data)
-			mux.HandleFunc("GET /api/v1/time", handler)
-			mux.HandleFunc("POST /api/v1/time", handler)
-			mux.HandleFunc("POST /api/v1/time/{id}/stop", handler)
-			mux.HandleFunc("PATCH /api/v1/time/{id}", handler)
-			mux.HandleFunc("DELETE /api/v1/time/{id}", handler)
-		}
 		taskData := config.TaskStore
 		if taskData == nil {
 			taskData, _ = config.Store.(tasksStore)

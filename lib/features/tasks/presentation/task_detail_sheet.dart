@@ -1,7 +1,5 @@
 import 'package:menwaal/features/recurrence/recurrence_panel.dart';
 import 'package:menwaal/features/recurrence/task_recurrence.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
-import 'package:menwaal/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
 import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
 import 'package:menwaal/app/soft.dart';
@@ -33,7 +31,6 @@ Future<TaskSheetResult?> showTaskDetailSheet(
   required List<Project> projects,
   LabelsController? labels,
 }) {
-  final tracker = TrackerScope.of(context);
   return showSafeBottomSheet<TaskSheetResult>(
     context: context,
     isScrollControlled: true,
@@ -46,7 +43,6 @@ Future<TaskSheetResult?> showTaskDetailSheet(
       task: task,
       projects: projects,
       labels: labels,
-      tracker: tracker,
     ),
   );
 }
@@ -59,14 +55,12 @@ class TaskDetailEditor extends StatefulWidget {
     required this.task,
     required this.projects,
     this.labels,
-    this.tracker,
   });
 
   final ValueChanged<TaskSheetResult?>? onResult;
 
   /// The account's labels, to pick from; none where labels are unavailable.
   final LabelsController? labels;
-  final TimeTracker? tracker;
   final TasksController controller;
   final Task task;
   final List<Project> projects;
@@ -98,9 +92,10 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
   late String? _sectionId = widget.controller.sectionOf(widget.task);
   late TaskDates _dates = widget.task.dates;
   late List<String> _labelIds = [...widget.task.labelIds];
-  late final RecurrenceService? _recurrence = widget.controller.api is TimeApi
+  late final RecurrenceService? _recurrence =
+      widget.controller.api is RecurrenceApi
       ? RecurrenceService(
-          widget.controller.api as TimeApi,
+          widget.controller.api as RecurrenceApi,
           widget.controller.token,
         )
       : null;
@@ -362,12 +357,6 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                         disabled: _saving,
                         onRefresh: widget.controller.load,
                         onSkipped: () => _close(TaskSheetResult.saved),
-                      ),
-                    if (widget.tracker != null)
-                      TaskTimePanel(
-                        tracker: widget.tracker!,
-                        task: widget.task,
-                        compact: true,
                       ),
                     _PropertyRow(
                       icon: Icons.flag_outlined,

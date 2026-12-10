@@ -1,10 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:menwaal/core/text/persian_digits.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/date_labels.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/tasks/presentation/due_picker.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
 import 'scrum.dart';
 
 String _day(DateTime d) =>
@@ -44,7 +45,8 @@ class _SprintEditorState extends State<_SprintEditor> {
   late DateTime start =
       widget.sprint?.start ?? DateUtils.dateOnly(DateTime.now());
   late DateTime end = widget.sprint?.end ?? start.add(const Duration(days: 13));
-  final requestKey = timeKey();
+  final requestKey =
+      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(0x7fffffff)}';
   bool saving = false;
   String? error;
   @override

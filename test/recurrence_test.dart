@@ -5,7 +5,6 @@ import 'package:menwaal/core/calendar/time_zone.dart';
 import 'package:menwaal/features/recurrence/recurrence_panel.dart';
 import 'package:menwaal/features/recurrence/task_recurrence.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -13,12 +12,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:menwaal/app/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class RecurrenceFixture implements TimeApi {
+class RecurrenceFixture implements RecurrenceApi {
   Map<String, dynamic>? saved;
   bool fail = false;
   final calls = <String>[];
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String method,
     String path, {

@@ -25,7 +25,6 @@ import 'package:menwaal/features/tasks/presentation/section_dialogs.dart';
 import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menwaal/features/tasks/presentation/task_messages.dart';
 import 'package:menwaal/features/tasks/presentation/task_tile.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
 
 /// Readable width for the task list on wide screens.
 const _maxListWidth = 760.0;
@@ -476,7 +475,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
           task: task,
           projects: widget.moveTargets(),
           labels: widget.labels,
-          tracker: TrackerScope.of(context),
           onResult: _editorResult,
         );
         return Align(

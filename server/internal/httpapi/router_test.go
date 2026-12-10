@@ -124,3 +124,20 @@ func TestNonAPIRoutesDoNotInheritPrivateCachePolicy(t *testing.T) {
 		t.Fatalf("unexpected Cache-Control outside API: %q", got)
 	}
 }
+
+func TestTimeTrackingRoutesAreRemoved(t *testing.T) {
+	handler := NewHandler(Config{Store: newFakeUsers(), AuthSecret: []byte("test-secret")})
+	for _, route := range []struct{ method, path string }{
+		{http.MethodGet, "/api/v1/time"},
+		{http.MethodPost, "/api/v1/time"},
+		{http.MethodPost, "/api/v1/time/example/stop"},
+		{http.MethodPatch, "/api/v1/time/example"},
+		{http.MethodDelete, "/api/v1/time/example"},
+	} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(route.method, route.path, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s %s returned %d, want 404", route.method, route.path, rec.Code)
+		}
+	}
+}

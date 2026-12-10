@@ -9,7 +9,7 @@ import 'package:menwaal/core/calendar/time_zone.dart';
 import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 import 'package:menwaal/features/habits/habits_controller.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
 import 'package:menwaal/core/settings/start_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,11 +68,11 @@ class _DelayedTasksApi extends FakeTasksApi {
   }
 }
 
-class _RecurringTasksApi extends FakeTasksApi implements TimeApi {
+class _RecurringTasksApi extends FakeTasksApi implements RecurrenceApi {
   bool failRule = true;
   final rulePaths = <String>[];
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String method,
     String path, {
@@ -312,7 +312,7 @@ void main() {
 
   testWidgets('Back returns to the start destination first', (tester) async {
     await pumpHome(tester, size: const Size(400, 800));
-    await openCompact(tester, 'تمرکز');
+    await openCompact(tester, 'تقویم');
     expect(find.byType(ProjectTasksView), findsNothing);
 
     await tester.binding.handlePopRoute();
@@ -329,19 +329,21 @@ void main() {
       // No time-tracking API is configured for this test account.
       expect(find.text('زمان‌ها'), findsNothing);
       // Secondary destinations stay in the drawer, alongside account settings.
-      expect(find.widgetWithText(ListTile, 'تمرکز'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'تمرکز'), findsNothing);
       expect(find.text('صندوق ورودی'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('Focus remains reachable through the compact menu', (
+  testWidgets('compact drawer can open without timer destinations', (
     tester,
   ) async {
     await pumpHome(tester, size: const Size(320, 740));
-    await openCompact(tester, 'تمرکز');
-    expect(find.text('شروع تمرکز'), findsWidgets);
-    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsOneWidget);
+    expect(find.text('تمرکز'), findsNothing);
+    expect(find.text('زمان‌ها'), findsNothing);
   });
 
   testWidgets(
@@ -538,8 +540,8 @@ void main() {
     'secondary creation returns to tasks and preserves a closed draft',
     (tester) async {
       await pumpHome(tester, size: const Size(320, 740));
-      await openCompact(tester, 'تمرکز');
-      await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
+      await openCompact(tester, 'تقویم');
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
       await tester.pumpAndSettle();
       expect(find.byType(DueTasksView), findsOneWidget);
       final title = find.byKey(const ValueKey('inline-task-title'));

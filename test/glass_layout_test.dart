@@ -37,9 +37,7 @@ void main() {
     ('landscape', const Size(700, 375), false, 1.0),
     ('landscape-ime', const Size(700, 375), false, 1.0),
   ]) {
-    testWidgets('layout, editor, today and focus: ${layout.$1}', (
-      tester,
-    ) async {
+    testWidgets('layout, editor and today: ${layout.$1}', (tester) async {
       tester.view.physicalSize = layout.$2;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -210,7 +208,7 @@ void main() {
       }
       expect(find.byType(TaskDetailEditor), findsNothing);
       expect(tester.takeException(), isNull);
-      // Today and focus lay out without overflow too.
+      // Today lays out without overflow too.
       final compact = layout.$2.width < sidebarBreakpoint;
       if (compact) {
         await tester.tap(find.byKey(const ValueKey('approved-nav-0')));
@@ -220,27 +218,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _capture(tester, captureKey, '${layout.$1}-today');
-      if (compact) {
-        await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
-      } else {
-        await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
-      }
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.widgetWithText(ListTile, 'تمرکز'),
-        80,
-        scrollable: find
-            .descendant(
-              of: find.byType(Drawer),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'تمرکز'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await _capture(tester, captureKey, '${layout.$1}-focus');
       await tester.pumpWidget(const SizedBox());
       projects.dispose();
     });

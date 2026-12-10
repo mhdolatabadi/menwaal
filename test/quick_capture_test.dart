@@ -8,17 +8,17 @@ import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/tasks/application/quick_capture.dart';
 import 'package:menwaal/features/tasks/data/quick_parse.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
 import 'support/fake_tasks_api.dart';
 import 'support/fake_sections_api.dart';
 import 'support/fake_labels_api.dart';
 
-class _RecurringApi extends FakeTasksApi implements TimeApi {
+class _RecurringApi extends FakeTasksApi implements RecurrenceApi {
   bool failRule = true;
   final paths = <String>[];
   Map<String, Object?>? schedule;
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String method,
     String path, {

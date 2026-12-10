@@ -1,5 +1,4 @@
 import 'package:menwaal/core/api/api_client.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
 
 /// Structured server schedule. Dates remain civil ISO keys; selectors are
 /// interpreted by the server in the explicitly stored IANA time zone.
@@ -20,7 +19,7 @@ class RecurrenceState {
 
 class RecurrenceService {
   RecurrenceService(this.transport, this.token);
-  final TimeApi transport;
+  final RecurrenceApi transport;
   final String? Function() token;
 
   String _token() =>
@@ -30,13 +29,13 @@ class RecurrenceService {
       '/api/v1/tasks/${Uri.encodeComponent(id)}/recurrence';
 
   Future<RecurrenceState?> load(String id) async =>
-      _state(await transport.timeRequest(_token(), 'GET', _path(id)));
+      _state(await transport.recurrenceRequest(_token(), 'GET', _path(id)));
 
   Future<RecurrenceState?> save(
     String id,
     Map<String, Object?>? schedule,
   ) async => _state(
-    await transport.timeRequest(
+    await transport.recurrenceRequest(
       _token(),
       'PUT',
       _path(id),
@@ -45,15 +44,24 @@ class RecurrenceService {
   );
 
   Future<void> skip(String id) async {
-    await transport.timeRequest(_token(), 'POST', '${_path(id)}/skip');
+    await transport.recurrenceRequest(_token(), 'POST', '${_path(id)}/skip');
   }
 
   Future<void> undo(String id) async {
-    await transport.timeRequest(_token(), 'POST', '${_path(id)}/undo');
+    await transport.recurrenceRequest(_token(), 'POST', '${_path(id)}/undo');
   }
 
   static RecurrenceState? _state(Map<String, dynamic> body) =>
       body['recurrence'] == null
       ? null
       : RecurrenceState.fromJson(body['recurrence'] as Map<String, dynamic>);
+}
+
+abstract interface class RecurrenceApi {
+  Future<Map<String, dynamic>> recurrenceRequest(
+    String token,
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  });
 }

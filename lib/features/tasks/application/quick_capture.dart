@@ -6,7 +6,6 @@ import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/recurrence/task_recurrence.dart';
 import 'package:menwaal/features/tasks/data/quick_parse.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
-import 'package:menwaal/features/time_tracking/time_tracking.dart';
 
 /// One capture intent. A confirmed task survives a failed recurrence write;
 /// retry completes only its rule, never creates another confirmed task.
@@ -101,7 +100,7 @@ class QuickCaptureSession {
         sectionId = choices.single.id;
       }
       final recurring = parsed.recurrence;
-      if (recurring != null && api is! TimeApi) {
+      if (recurring != null && api is! RecurrenceApi) {
         throw const ApiException('ذخیرهٔ تکرار در این اتصال در دسترس نیست.');
       }
       var day = parsed.day ?? defaultDay;
@@ -201,7 +200,7 @@ class QuickCaptureSession {
     }
     try {
       final state = await RecurrenceService(
-        api as TimeApi,
+        api as RecurrenceApi,
         token,
       ).save(_created!.id, _schedule);
       if (state == null) throw StateError('Missing confirmed recurrence');
