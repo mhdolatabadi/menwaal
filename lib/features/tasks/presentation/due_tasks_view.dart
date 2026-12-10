@@ -135,21 +135,22 @@ class _DueTasksViewState extends State<DueTasksView> {
   Widget _withEditor(Widget list) {
     final task = _editingTask;
     final controller = _editorController;
-    if (task == null || controller == null) return list;
-    final editor = TaskDetailEditor(
-      key: _editorKey,
-      controller: controller,
-      task: task,
-      projects: widget.projects(),
-      labels: widget.labels,
-      onResult: _editorResult,
-    );
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: editor,
-      ),
+    return Row(
+      children: [
+        Expanded(child: list),
+        if (task != null && controller != null)
+          SizedBox(
+            width: 360,
+            child: TaskDetailEditor(
+              key: _editorKey,
+              controller: controller,
+              task: task,
+              projects: widget.projects(),
+              labels: widget.labels,
+              onResult: _editorResult,
+            ),
+          ),
+      ],
     );
   }
 
