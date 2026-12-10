@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/controls.dart';
-import 'package:menval/app/motion.dart';
-import 'package:menval/app/press_depth.dart';
-import 'package:menval/app/spacing.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/labels/data/label.dart';
-import 'package:menval/features/labels/presentation/label_widgets.dart';
-import 'package:menval/features/tasks/data/checklist.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/priority_color.dart';
+import 'package:menwaal/app/controls.dart';
+import 'package:menwaal/app/motion.dart';
+import 'package:menwaal/app/press_depth.dart';
+import 'package:menwaal/app/spacing.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/labels/data/label.dart';
+import 'package:menwaal/features/labels/presentation/label_widgets.dart';
+import 'package:menwaal/features/tasks/data/checklist.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/priority_color.dart';
 
 /// Indent per subtask level. Five levels stay usable at 320 px.
 const subtaskIndent = 20.0;

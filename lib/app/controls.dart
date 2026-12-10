@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/design_tokens.dart';
-import 'package:menval/app/motion.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/app/press_depth.dart';
-import 'package:menval/app/soft.dart';
+import 'package:menwaal/app/design_tokens.dart';
+import 'package:menwaal/app/motion.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/app/press_depth.dart';
+import 'package:menwaal/app/soft.dart';
 
 ButtonStyle _controlStyle(
   BuildContext context, {

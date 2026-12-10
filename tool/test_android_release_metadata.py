@@ -33,11 +33,11 @@ class AndroidReleaseMetadataTest(unittest.TestCase):
                 resolve(self.env(**values))
 
     def test_apk_matches_exact_expected_identity_and_version(self):
-        verify_apk("package: name='ir.mhdolatabadi.farash' versionCode='100021' versionName='1.2.3'\n", '1.2.3', '100021')
+        verify_apk("package: name='ir.mhdolatabadi.menwaal' versionCode='100021' versionName='1.2.3'\n", '1.2.3', '100021')
 
     def test_wrong_missing_or_debug_apk_is_rejected(self):
-        good = "package: name='ir.mhdolatabadi.farash' versionCode='100021' versionName='1.2.3'\n"
-        for bad in [good.replace('farash', 'other'), good.replace('100021', '1'),
+        good = "package: name='ir.mhdolatabadi.menwaal' versionCode='100021' versionName='1.2.3'\n"
+        for bad in [good.replace('menwaal', 'farash'), good.replace('100021', '1'),
                     good.replace('1.2.3', '0.1.0'), good + 'application-debuggable\n', '']:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 verify_apk(bad, '1.2.3', '100021')

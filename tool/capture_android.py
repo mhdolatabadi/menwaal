@@ -80,7 +80,7 @@ def clear_launcher_anr(xml=None):
             # Restart only that identified package; preserve Menval's process/state.
             adb('shell', 'am', 'force-stop', 'com.android.launcher3')
             adb('shell', 'am', 'start', '-n',
-                'ir.mhdolatabadi.farash/.MainActivity')
+                'ir.mhdolatabadi.menwaal/.MainActivity')
             time.sleep(2)
             return True
     return False
@@ -156,7 +156,7 @@ def scroll_to(label, *, upward=True):
 
 def start_fixture():
     adb('install', '-r', 'build/app/outputs/flutter-apk/app-debug.apk')
-    adb('shell', 'am', 'start', '-n', 'ir.mhdolatabadi.farash/.MainActivity')
+    adb('shell', 'am', 'start', '-n', 'ir.mhdolatabadi.menwaal/.MainActivity')
     time.sleep(8)
 
 

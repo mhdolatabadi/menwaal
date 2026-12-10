@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mhdolatabadi/farash/server/internal/recurrence"
+	"github.com/mhdolatabadi/menwaal/server/internal/recurrence"
 )
 
 func TestRecurringOccurrenceLifecycle(t *testing.T) {

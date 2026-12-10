@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/tasks/application/tasks_controller.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/tasks/application/tasks_controller.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 import 'support/fake_sections_api.dart';
 import 'support/fake_tasks_api.dart';

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	cal "github.com/mhdolatabadi/farash/server/internal/calendar"
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	cal "github.com/mhdolatabadi/menwaal/server/internal/calendar"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 type healthResponse struct {

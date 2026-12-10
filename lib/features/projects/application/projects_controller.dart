@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/projects/data/project.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/projects/data/project.dart';
 
 /// A project with its depth in the tree, for the sidebar.
 class ProjectNode {

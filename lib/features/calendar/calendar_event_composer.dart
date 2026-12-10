@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/controls.dart';
-import 'package:menval/app/soft.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/calendar/calendar_event.dart';
-import 'package:menval/features/calendar/calendar_events_controller.dart';
-import 'package:menval/features/tasks/presentation/due_picker.dart';
+import 'package:menwaal/app/controls.dart';
+import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/calendar/calendar_event.dart';
+import 'package:menwaal/features/calendar/calendar_events_controller.dart';
+import 'package:menwaal/features/tasks/presentation/due_picker.dart';
 
 /// Inline capture keeps the timetable visible and retains input after failure.
 class CalendarEventComposer extends StatefulWidget {

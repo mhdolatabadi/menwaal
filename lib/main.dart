@@ -1,22 +1,22 @@
-import 'package:menval/core/offline/offline_read_cache.dart';
-import 'package:menval/core/offline/offline_shell.dart';
+import 'package:menwaal/core/offline/offline_read_cache.dart';
+import 'package:menwaal/core/offline/offline_shell.dart';
 import 'package:flutter/material.dart';
-import 'package:menval/core/settings/start_view.dart';
-import 'package:menval/core/settings/theme_preferences.dart';
+import 'package:menwaal/core/settings/start_view.dart';
+import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/app/app_configuration.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/app/backend_gate.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/core/widgets/app_loading_screen.dart';
-import 'package:menval/features/auth/auth_screen.dart';
-import 'package:menval/features/auth/data/auth_models.dart';
-import 'package:menval/features/auth/session_store.dart';
-import 'package:menval/features/habits/reminders/habit_reminders.dart';
-import 'package:menval/features/home/home_screen.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/app/app_configuration.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/app/backend_gate.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/core/widgets/app_loading_screen.dart';
+import 'package:menwaal/features/auth/auth_screen.dart';
+import 'package:menwaal/features/auth/data/auth_models.dart';
+import 'package:menwaal/features/auth/session_store.dart';
+import 'package:menwaal/features/habits/reminders/habit_reminders.dart';
+import 'package:menwaal/features/home/home_screen.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
 
 void main() {
   runApp(const MenvalApp());
@@ -351,7 +351,7 @@ class _MenvalAppState extends State<MenvalApp> {
 
   Widget _buildApp() {
     return MaterialApp(
-      title: 'Menval',
+      title: 'menwaal',
       builder: (context, child) => ThemePreferencesScope(
         preferences: _appearance,
         child: CalendarScope(settings: _calendar, child: child!),

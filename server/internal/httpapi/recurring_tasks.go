@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/mhdolatabadi/farash/server/internal/recurrence"
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/recurrence"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 type recurringTasksStore interface {

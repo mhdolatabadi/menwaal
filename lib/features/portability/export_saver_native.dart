@@ -8,7 +8,7 @@ Future<ExportSaveResult> save(Uint8List bytes) async {
     throw UnsupportedError('Export saving is available on Android and Web.');
   }
   final saved = await const MethodChannel(
-    'ir.mhdolatabadi.farash/export',
+    'ir.mhdolatabadi.menwaal/export',
   ).invokeMethod<bool>('saveJson', bytes);
   return saved == true ? ExportSaveResult.saved : ExportSaveResult.cancelled;
 }

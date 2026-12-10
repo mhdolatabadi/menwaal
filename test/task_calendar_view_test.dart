@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/features/calendar/task_calendar_view.dart';
-import 'package:menval/features/calendar/task_month_view.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/features/calendar/task_calendar_view.dart';
+import 'package:menwaal/features/calendar/task_month_view.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

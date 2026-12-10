@@ -1,16 +1,16 @@
 import 'dart:math' as math;
 
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/calendar/week_event_layout.dart';
-import 'package:menval/features/calendar/calendar_event.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/calendar/week_event_layout.dart';
+import 'package:menwaal/features/calendar/calendar_event.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:menval/core/widgets/safe_bottom_sheet.dart';
-import 'package:menval/app/press_depth.dart';
-import 'package:menval/app/soft.dart';
+import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
+import 'package:menwaal/app/press_depth.dart';
+import 'package:menwaal/app/soft.dart';
 
 /// Scrollable, accessible seven-day timetable with real-time positions.
 /// This is a view of Menval tasks, not a Google Calendar data import.

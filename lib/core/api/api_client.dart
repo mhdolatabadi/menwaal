@@ -1,21 +1,21 @@
-import 'package:menval/features/calendar_connections/calendar_connections.dart';
-import 'package:menval/features/calendar/calendar_events_controller.dart';
-import 'package:menval/features/habits/habits_controller.dart';
-import 'package:menval/core/offline/offline_read_cache.dart';
-import 'package:menval/features/search/search.dart';
-import 'package:menval/features/portability/export_api.dart';
-import 'package:menval/features/scrum/scrum.dart';
-import 'package:menval/features/recurrence/task_recurrence.dart';
+import 'package:menwaal/features/calendar_connections/calendar_connections.dart';
+import 'package:menwaal/features/calendar/calendar_events_controller.dart';
+import 'package:menwaal/features/habits/habits_controller.dart';
+import 'package:menwaal/core/offline/offline_read_cache.dart';
+import 'package:menwaal/features/search/search.dart';
+import 'package:menwaal/features/portability/export_api.dart';
+import 'package:menwaal/features/scrum/scrum.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
 
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
 import 'package:http/http.dart' as http;
-import 'package:menval/features/auth/data/auth_models.dart';
-import 'package:menval/features/labels/data/label.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/features/auth/data/auth_models.dart';
+import 'package:menwaal/features/labels/data/label.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode, this.code});

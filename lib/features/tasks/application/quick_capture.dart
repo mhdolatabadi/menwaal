@@ -1,11 +1,11 @@
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/labels/application/labels_controller.dart';
-import 'package:menval/features/labels/data/label.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/recurrence/task_recurrence.dart';
-import 'package:menval/features/tasks/data/quick_parse.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/labels/application/labels_controller.dart';
+import 'package:menwaal/features/labels/data/label.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
+import 'package:menwaal/features/tasks/data/quick_parse.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 /// One capture intent. A confirmed task survives a failed recurrence write;
 /// retry completes only its rule, never creates another confirmed task.

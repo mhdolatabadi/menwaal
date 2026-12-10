@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 type loopHabitsStore interface {

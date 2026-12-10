@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/tasks/data/checklist.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/tasks/data/checklist.dart';
 
 void main() {
   const description =

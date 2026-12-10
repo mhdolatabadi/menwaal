@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/presentation/board_view.dart';
-import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/presentation/board_view.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 
 import 'support/fake_sections_api.dart';
 import 'support/fake_tasks_api.dart';

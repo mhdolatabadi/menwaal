@@ -189,8 +189,8 @@ Configure these repository secrets without committing their values:
 | `ANDROID_KEY_PASSWORD` | Private-key password |
 
 Retain the same production key for updates to installed releases and keep an
-independent secure backup of it. `FARASH_API_BASE_URL` is an optional repository
-variable and defaults to `https://farash.mhdolatabadi.ir`.
+independent secure backup of it. `MENWAAL_API_BASE_URL` is an optional repository
+variable and defaults to `https://menwaal.mhdolatabadi.ir`.
 
 Artifacts contain signed release APK and AAB files plus `SHA256SUMS`. Names include
 the selected version and build number `100000 + workflow run number`, so separate

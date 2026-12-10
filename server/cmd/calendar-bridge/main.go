@@ -17,7 +17,7 @@ import (
 	"time"
 	_ "time/tzdata" // Resolve calendar TZIDs on machines without zoneinfo.
 
-	"github.com/mhdolatabadi/farash/server/internal/feedbridge"
+	"github.com/mhdolatabadi/menwaal/server/internal/feedbridge"
 )
 
 func main() {

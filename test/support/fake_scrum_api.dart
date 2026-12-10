@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:menval/features/portability/export_api.dart';
-import 'package:menval/features/search/search.dart';
+import 'package:menwaal/features/portability/export_api.dart';
+import 'package:menwaal/features/search/search.dart';
 // Synthetic, deterministic Scrum API for tests and native review only.
-import 'package:menval/features/scrum/scrum.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/features/scrum/scrum.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'fake_tasks_api.dart';
-import 'package:menval/features/recurrence/task_recurrence.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
 
 class FakeScrumApi extends FakeTasksApi
     implements ScrumApi, ExportApi, SearchApi, RecurrenceApi {

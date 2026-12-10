@@ -1,6 +1,6 @@
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/jalali.dart';
-import 'package:menval/core/text/persian_digits.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/jalali.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
 
 const jalaliMonths = [
   'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', //

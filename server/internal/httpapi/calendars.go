@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	cal "github.com/mhdolatabadi/farash/server/internal/calendar"
+	cal "github.com/mhdolatabadi/menwaal/server/internal/calendar"
 )
 
 func calendarError(w http.ResponseWriter, e error) {

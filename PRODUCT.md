@@ -1,4 +1,4 @@
-# Menval
+# menwaal
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
@@ -14,7 +14,7 @@ sections, priorities, completion, undo and project navigation. Roadmap features
 must not appear as working controls before implementation.
 
 ## Brand Commitments
-منوال / Menval, Persian RTL, bundled Vazirmatn. The owner approved an ivory and
+منوال / menwaal, Persian RTL, bundled Vazirmatn. The owner approved an ivory and
 charcoal tactile workspace: raised compact rows in inset wells, shared controls,
 compact active-inset navigation, and a desktop sidebar/master-detail composition.
 Brand is top right and search top left. Capture stays inside the page. Native

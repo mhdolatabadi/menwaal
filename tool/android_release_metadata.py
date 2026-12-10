@@ -42,7 +42,7 @@ def pubspec_version(root):
 def verify_apk(text, version, code):
     package = next((line for line in text.splitlines() if line.startswith('package: ')), '')
     fields = dict(re.findall(r"([A-Za-z]+)='([^']*)'", package))
-    if fields.get('name') != 'ir.mhdolatabadi.farash':
+    if fields.get('name') != 'ir.mhdolatabadi.menwaal':
         raise ValueError('Unexpected APK application ID.')
     if fields.get('versionName') != version or fields.get('versionCode') != str(code):
         raise ValueError('APK version does not match the selected release.')

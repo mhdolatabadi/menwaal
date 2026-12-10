@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/app/press_depth.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/app/press_depth.dart';
 
 /// The soft surfaces of the main destinations: tiles that rise off the
 /// ground and wells sunk into it. Each also carries a hairline, so an edge

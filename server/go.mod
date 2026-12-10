@@ -1,4 +1,4 @@
-module github.com/mhdolatabadi/farash/server
+module github.com/mhdolatabadi/menwaal/server
 
 go 1.24.0
 

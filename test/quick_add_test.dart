@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/labels/application/labels_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/labels/application/labels_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 
 import 'support/fake_labels_api.dart';
 import 'support/fake_tasks_api.dart';

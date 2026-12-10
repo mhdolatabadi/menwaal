@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 func TestCalendarFeedLifecycle(t *testing.T) {

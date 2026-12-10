@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"errors"
-	cal "github.com/mhdolatabadi/farash/server/internal/calendar"
+	cal "github.com/mhdolatabadi/menwaal/server/internal/calendar"
 	"testing"
 )
 

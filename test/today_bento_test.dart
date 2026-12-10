@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/app/soft.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/due_tasks_view.dart';
-import 'package:menval/features/tasks/presentation/today_workspace.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/today_workspace.dart';
 
 import 'support/fake_tasks_api.dart';
 

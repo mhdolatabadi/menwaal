@@ -2,16 +2,16 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/calendar/calendar_event_composer.dart';
-import 'package:menval/features/calendar/calendar_events_controller.dart';
-import 'package:menval/features/calendar/task_calendar_view.dart';
-import 'package:menval/features/calendar/week_time_grid.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/calendar/calendar_event_composer.dart';
+import 'package:menwaal/features/calendar/calendar_events_controller.dart';
+import 'package:menwaal/features/calendar/task_calendar_view.dart';
+import 'package:menwaal/features/calendar/week_time_grid.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'support/fake_calendar_events_api.dart';
 
 Future<void> pumpCalendar(

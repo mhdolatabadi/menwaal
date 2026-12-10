@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/application/quick_capture.dart';
-import 'package:menval/features/tasks/presentation/quick_add_dialog.dart';
-import 'package:menval/features/recurrence/task_recurrence.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/application/quick_capture.dart';
+import 'package:menwaal/features/tasks/presentation/quick_add_dialog.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

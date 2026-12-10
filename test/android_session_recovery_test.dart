@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/auth/session_store.dart';
-import 'package:menval/main.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/auth/session_store.dart';
+import 'package:menwaal/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

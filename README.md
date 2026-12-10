@@ -1,4 +1,4 @@
-# Menval
+# menwaal
 
 منوال — a self-hosted, cross-platform to-do and planning app in the spirit of
 Todoist and TickTick: projects, sections, subtasks, due dates in the Jalali
@@ -74,9 +74,9 @@ browser storage on the web.
 
 Every push to `main` builds a debug Android APK: download the
 `farash-android-debug` artifact from the **Quality checks** run. The Android
-application ID is `ir.mhdolatabadi.farash`. The APK talks to
-`https://farash.mhdolatabadi.ir`; set the repository variable
-`FARASH_API_BASE_URL` to point it elsewhere.
+application ID is `ir.mhdolatabadi.menwaal`. The APK talks to
+`https://menwaal.mhdolatabadi.ir`; set the repository variable
+`MENWAAL_API_BASE_URL` to point it elsewhere.
 
 The app icon is a black check on warm ivory. To change it, edit
 `web/icons/icon.svg` and run `NODE_PATH=$(npm root -g) node tool/render_icons.js`

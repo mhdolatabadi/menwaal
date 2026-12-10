@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	cal "github.com/mhdolatabadi/farash/server/internal/calendar"
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	cal "github.com/mhdolatabadi/menwaal/server/internal/calendar"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 type calendarProvider struct {

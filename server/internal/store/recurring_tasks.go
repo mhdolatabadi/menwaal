@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/mhdolatabadi/farash/server/internal/recurrence"
+	"github.com/mhdolatabadi/menwaal/server/internal/recurrence"
 )
 
 var ErrRecurrenceConflict = errors.New("recurrence state conflict")

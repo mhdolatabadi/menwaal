@@ -1,7 +1,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/habits/habits_controller.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/habits/habits_controller.dart';
 
 Future<void> showLoopImport(BuildContext context, HabitsController controller) {
   return showDialog<void>(

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:menval/app/surfaces.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/auth/data/auth_models.dart';
+import 'package:menwaal/app/surfaces.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/auth/data/auth_models.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({

@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	cal "github.com/mhdolatabadi/farash/server/internal/calendar"
+	cal "github.com/mhdolatabadi/menwaal/server/internal/calendar"
 )
 
 func calendarErr(err error) error {

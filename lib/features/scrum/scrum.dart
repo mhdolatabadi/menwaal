@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 abstract interface class ScrumApi {
   Future<Map<String, dynamic>> agileRequest(

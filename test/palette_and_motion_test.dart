@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/controls.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
-import 'package:menval/features/tasks/presentation/task_tile.dart';
+import 'package:menwaal/app/controls.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 
 import 'support/fake_tasks_api.dart';
 

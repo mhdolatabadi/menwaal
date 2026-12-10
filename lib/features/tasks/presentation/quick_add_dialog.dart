@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/features/tasks/application/quick_capture.dart';
-import 'package:menval/features/tasks/data/quick_parse.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/due_picker.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/features/tasks/application/quick_capture.dart';
+import 'package:menwaal/features/tasks/data/quick_parse.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/due_picker.dart';
 
 /// The advanced capture surface, presented as a bottom sheet by the shell.
 class QuickAddDialog extends StatefulWidget {

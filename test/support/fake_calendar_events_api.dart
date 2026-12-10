@@ -1,5 +1,5 @@
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/calendar/calendar_events_controller.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 
 class FakeCalendarEventsApi implements CalendarEventsApi {
   final rows = <Map<String, dynamic>>[];

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/features/calendar/calendar_event.dart';
-import 'package:menval/features/calendar/calendar_events_controller.dart';
+import 'package:menwaal/features/calendar/calendar_event.dart';
+import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 import 'support/fake_calendar_events_api.dart';
 
 CalendarEventDraft draft(String title) => CalendarEventDraft(

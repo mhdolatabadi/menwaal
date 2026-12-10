@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 type exportUsers struct {

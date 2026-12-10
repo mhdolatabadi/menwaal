@@ -1,4 +1,4 @@
-package ir.mhdolatabadi.farash
+package ir.mhdolatabadi.menwaal
 
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +12,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.mhdolatabadi.farash/calendar")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.mhdolatabadi.menwaal/calendar")
             .setMethodCallHandler { call, result ->
                 if (call.method != "authorize") {
                     result.notImplemented()
@@ -33,7 +33,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
         exportSaver = ExportFileSaver(this)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.mhdolatabadi.farash/export")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.mhdolatabadi.menwaal/export")
             .setMethodCallHandler { call, result ->
                 if (call.method == "saveJson") {
                     exportSaver!!.save(call.arguments as? ByteArray, result)

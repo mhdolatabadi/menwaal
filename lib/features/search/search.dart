@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 abstract interface class SearchApi {
   Future<Map<String, dynamic>> searchRequest(

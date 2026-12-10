@@ -2,15 +2,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/core/settings/start_view.dart';
-import 'package:menval/core/settings/theme_preferences.dart';
-import 'package:menval/features/home/home_screen.dart';
-import 'package:menval/features/habits/habits_controller.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/calendar_connections/calendar_connections.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/core/settings/start_view.dart';
+import 'package:menwaal/core/settings/theme_preferences.dart';
+import 'package:menwaal/features/home/home_screen.dart';
+import 'package:menwaal/features/habits/habits_controller.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/calendar_connections/calendar_connections.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
 
 import '../test/support/fake_projects_api.dart';
 import '../test/support/fake_scrum_api.dart';

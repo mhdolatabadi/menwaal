@@ -1,15 +1,15 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/recurrence/recurrence_panel.dart';
-import 'package:menval/features/recurrence/task_recurrence.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/recurrence/recurrence_panel.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:menval/app/app_theme.dart';
+import 'package:menwaal/app/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class RecurrenceFixture implements RecurrenceApi {

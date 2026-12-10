@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/text/persian_digits.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
 
 enum HabitKind { boolean, numeric }
 

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:menval/core/widgets/safe_bottom_sheet.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/calendar/jalali.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/calendar/jalali.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 /// Durations offered for a timed due, in minutes.
 const durationChoices = [15, 30, 45, 60, 90, 120, 180, 240];

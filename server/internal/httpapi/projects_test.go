@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 // dbAPI serves the real API over a freshly migrated TEST_DATABASE_URL.

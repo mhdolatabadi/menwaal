@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/spacing.dart';
-import 'package:menval/app/soft.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/habits/habit.dart';
-import 'package:menval/features/habits/habit_charts.dart';
-import 'package:menval/features/habits/habit_editor.dart';
-import 'package:menval/features/habits/habit_stats.dart';
-import 'package:menval/features/habits/habits_controller.dart';
-import 'package:menval/features/habits/habits_view.dart';
+import 'package:menwaal/app/spacing.dart';
+import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/habits/habit.dart';
+import 'package:menwaal/features/habits/habit_charts.dart';
+import 'package:menwaal/features/habits/habit_editor.dart';
+import 'package:menwaal/features/habits/habit_stats.dart';
+import 'package:menwaal/features/habits/habits_controller.dart';
+import 'package:menwaal/features/habits/habits_view.dart';
 
 enum _Action { archive, delete }
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/core/settings/theme_preferences.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/date_labels.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/core/settings/theme_preferences.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
 
 /// Picks the calendar and the first day of the week for this device.
 Future<void> showCalendarSettings(

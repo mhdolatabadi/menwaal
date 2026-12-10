@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/soft.dart';
-import 'package:menval/app/spacing.dart';
-import 'package:menval/app/surfaces.dart';
+import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/app/spacing.dart';
+import 'package:menwaal/app/surfaces.dart';
 
 /// Matches the web splash so the first Flutter frame keeps the startup look.
 class AppLoadingScreen extends StatelessWidget {

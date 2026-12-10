@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:menval/core/widgets/safe_bottom_sheet.dart';
-import 'package:menval/app/motion.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/projects/presentation/project_messages.dart';
+import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
+import 'package:menwaal/app/motion.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/projects/presentation/project_messages.dart';
 
 /// Opens the editor for a new project (optionally under [parent]) or for
 /// [project]. Returns the created project, if any.

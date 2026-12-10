@@ -1,9 +1,9 @@
-import 'package:menval/core/calendar/calendar_month.dart';
-import 'package:menval/core/calendar/calendar_scope.dart';
-import 'package:menval/core/calendar/date_labels.dart';
-import 'package:menval/core/calendar/jalali.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/calendar/calendar_month.dart';
+import 'package:menwaal/core/calendar/calendar_scope.dart';
+import 'package:menwaal/core/calendar/date_labels.dart';
+import 'package:menwaal/core/calendar/jalali.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
 
 /// A provider-independent, owner-scoped task month view.

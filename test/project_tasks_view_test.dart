@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
-import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 
 import 'support/fake_tasks_api.dart';
 

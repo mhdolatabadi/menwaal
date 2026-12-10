@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 func TestSearchAndSavedFilterAPI(t *testing.T) {

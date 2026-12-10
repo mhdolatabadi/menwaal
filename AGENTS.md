@@ -7,7 +7,7 @@ This file defines the standing rules for every contributor and coding agent work
 - The product name is **Menval** (منوال). Do not introduce other names in code, copy, package names, artifacts, infrastructure, or documentation.
 - Menval is a self-hosted, cross-platform to-do and planning app inspired by Todoist and TickTick.
 - The supported first clients are **Web/PWA and Android**. Do not add, restore, build, test, or maintain iOS-specific code or workflows unless the owner explicitly changes this rule.
-- The Android application ID is `ir.mhdolatabadi.farash` (legacy compatibility identifier; preserve installed app upgrades).
+- The Android application ID is `ir.mhdolatabadi.menwaal`. The owner approved a separate install from the legacy `ir.mhdolatabadi.farash` app.
 - Product-facing text and identity must say **Menval** (منوال). Do not rename existing storage keys, Google OAuth routes, deployment environment variables, database identifiers, GitHub/GHCR names or Android app IDs without a separate migration.
 - Keep Web and Android behavior consistent where platform capabilities allow it.
 - User-facing copy is Persian-first and the primary layout direction is RTL. English support comes through settings.

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:menval/core/widgets/app_loading_screen.dart';
+import 'package:menwaal/core/widgets/app_loading_screen.dart';
 
 /// Shows [child] once the API answers its health check, with a retry screen
 /// while it does not.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
 
 import 'startup_theme_stub.dart'
     if (dart.library.js_interop) 'startup_theme_web.dart';

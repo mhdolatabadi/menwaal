@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/labels/application/labels_controller.dart';
-import 'package:menval/features/labels/data/label.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/application/quick_capture.dart';
-import 'package:menval/features/tasks/data/quick_parse.dart';
-import 'package:menval/features/recurrence/task_recurrence.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/labels/application/labels_controller.dart';
+import 'package:menwaal/features/labels/data/label.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/application/quick_capture.dart';
+import 'package:menwaal/features/tasks/data/quick_parse.dart';
+import 'package:menwaal/features/recurrence/task_recurrence.dart';
 import 'support/fake_tasks_api.dart';
 import 'support/fake_sections_api.dart';
 import 'support/fake_labels_api.dart';

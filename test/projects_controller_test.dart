@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
 
 import 'support/fake_projects_api.dart';
 

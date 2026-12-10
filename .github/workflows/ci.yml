@@ -129,7 +129,7 @@ jobs:
           # The Flutter job needs the same bounded HTTP 429 retry as the
           # Android UI review fixture; do not retry genuine build failures.
           for attempt in 1 2 3; do
-            if flutter build apk --debug --dart-define=API_BASE_URL=${{ vars.FARASH_API_BASE_URL || 'https://farash.mhdolatabadi.ir' }} > "$RUNNER_TEMP/android-debug-build.log" 2>&1; then
+            if flutter build apk --debug --dart-define=API_BASE_URL=${{ vars.MENWAAL_API_BASE_URL || 'https://menwaal.mhdolatabadi.ir' }} > "$RUNNER_TEMP/android-debug-build.log" 2>&1; then
               cat "$RUNNER_TEMP/android-debug-build.log"
               exit 0
             fi

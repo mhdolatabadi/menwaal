@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/core/calendar/calendar_settings_dialog.dart';
-import 'package:menval/core/settings/theme_preferences.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/core/calendar/calendar_settings_dialog.dart';
+import 'package:menwaal/core/settings/theme_preferences.dart';
 
 void main() {
   setUpAll(() async {

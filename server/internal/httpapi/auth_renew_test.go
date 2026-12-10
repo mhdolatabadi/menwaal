@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 // Compose both interfaces to exercise production route registration.

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:menval/core/api/api_client.dart';
+import 'package:menwaal/core/api/api_client.dart';
 
 abstract interface class CalendarConnectionsApi {
   Future<Map<String, dynamic>> calendarRequest(

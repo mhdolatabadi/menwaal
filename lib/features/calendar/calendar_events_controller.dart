@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/calendar/calendar_event.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/calendar/calendar_event.dart';
 
 abstract interface class CalendarEventsApi {
   Future<Map<String, dynamic>> eventRequest(

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/calendar/jalali.dart';
-import 'package:menval/features/tasks/data/quick_parse.dart';
+import 'package:menwaal/core/calendar/jalali.dart';
+import 'package:menwaal/features/tasks/data/quick_parse.dart';
 
 void main() {
   // A Wednesday afternoon.

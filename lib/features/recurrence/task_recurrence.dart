@@ -1,4 +1,4 @@
-import 'package:menval/core/api/api_client.dart';
+import 'package:menwaal/core/api/api_client.dart';
 
 /// Structured server schedule. Dates remain civil ISO keys; selectors are
 /// interpreted by the server in the explicitly stored IANA time zone.

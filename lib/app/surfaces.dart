@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/soft.dart';
+import 'package:menwaal/app/soft.dart';
 
 /// The simple checkmark beside «منوال» in the header.
 class MenvalMark extends StatelessWidget {

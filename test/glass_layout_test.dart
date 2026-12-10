@@ -2,19 +2,19 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:menval/core/settings/start_view.dart';
+import 'package:menwaal/core/settings/start_view.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/app/surfaces.dart';
-import 'package:menval/features/home/home_screen.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/tasks/data/task.dart';
-import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
-import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/app/surfaces.dart';
+import 'package:menwaal/features/home/home_screen.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 
 import 'support/fake_projects_api.dart';
 import 'support/fake_tasks_api.dart';

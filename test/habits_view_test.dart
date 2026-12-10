@@ -6,17 +6,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/habits/habit.dart';
-import 'package:menval/features/habits/habit_detail.dart';
-import 'package:menval/features/habits/habit_editor.dart';
-import 'package:menval/features/habits/habits_controller.dart';
-import 'package:menval/features/habits/habits_view.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/habits/habit.dart';
+import 'package:menwaal/features/habits/habit_detail.dart';
+import 'package:menwaal/features/habits/habit_editor.dart';
+import 'package:menwaal/features/habits/habits_controller.dart';
+import 'package:menwaal/features/habits/habits_view.dart';
 
-import 'package:menval/features/home/home_screen.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
+import 'package:menwaal/features/home/home_screen.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
 
 import 'support/fake_habits_api.dart';
 import 'support/fake_projects_api.dart';

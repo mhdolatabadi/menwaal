@@ -1,6 +1,6 @@
-import 'package:menval/features/calendar/week_event_layout.dart';
-import 'package:menval/features/calendar/calendar_event.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/features/calendar/week_event_layout.dart';
+import 'package:menwaal/features/calendar/calendar_event.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

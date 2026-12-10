@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/app_theme.dart';
-import 'package:menval/features/habits/habit.dart';
-import 'package:menval/features/habits/habit_editor.dart';
-import 'package:menval/features/habits/habits_controller.dart';
-import 'package:menval/features/habits/reminders/habit_reminders.dart';
-import 'package:menval/features/habits/reminders/reminder_plan.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/features/habits/habit.dart';
+import 'package:menwaal/features/habits/habit_editor.dart';
+import 'package:menwaal/features/habits/habits_controller.dart';
+import 'package:menwaal/features/habits/reminders/habit_reminders.dart';
+import 'package:menwaal/features/habits/reminders/reminder_plan.dart';
 
 import 'support/fake_habits_api.dart';
 

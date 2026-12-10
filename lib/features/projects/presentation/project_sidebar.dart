@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/press_depth.dart';
-import 'package:menval/app/soft.dart';
-import 'package:menval/app/spacing.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/core/widgets/hover_reveal.dart';
-import 'package:menval/features/labels/application/labels_controller.dart';
-import 'package:menval/features/labels/data/label.dart';
-import 'package:menval/features/labels/presentation/label_widgets.dart';
-import 'package:menval/features/search/filter_editor.dart';
-import 'package:menval/features/search/search.dart';
-import 'package:menval/features/projects/application/projects_controller.dart';
-import 'package:menval/features/projects/data/project.dart';
-import 'package:menval/features/projects/presentation/project_editor.dart';
-import 'package:menval/features/projects/presentation/project_messages.dart';
-import 'package:menval/features/tasks/presentation/due_tasks_view.dart';
+import 'package:menwaal/app/press_depth.dart';
+import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/app/spacing.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/core/widgets/hover_reveal.dart';
+import 'package:menwaal/features/labels/application/labels_controller.dart';
+import 'package:menwaal/features/labels/data/label.dart';
+import 'package:menwaal/features/labels/presentation/label_widgets.dart';
+import 'package:menwaal/features/search/filter_editor.dart';
+import 'package:menwaal/features/search/search.dart';
+import 'package:menwaal/features/projects/application/projects_controller.dart';
+import 'package:menwaal/features/projects/data/project.dart';
+import 'package:menwaal/features/projects/presentation/project_editor.dart';
+import 'package:menwaal/features/projects/presentation/project_messages.dart';
+import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
 
 /// The navigation list: Inbox, the views across projects, favourites,
 /// the project tree and labels, with the account pinned

@@ -1,4 +1,4 @@
-package ir.mhdolatabadi.farash
+package ir.mhdolatabadi.menwaal
 
 import android.app.Activity
 import android.content.Intent

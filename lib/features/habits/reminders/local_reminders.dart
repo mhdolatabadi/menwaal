@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:menval/app/app_configuration.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/core/calendar/time_zone.dart';
-import 'package:menval/features/auth/session_store.dart';
-import 'package:menval/features/habits/habit.dart';
-import 'package:menval/features/habits/reminders/habit_reminders.dart';
-import 'package:menval/features/habits/reminders/reminder_plan.dart';
-import 'package:menval/features/habits/reminders/task_due_reminders.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/app/app_configuration.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/core/calendar/time_zone.dart';
+import 'package:menwaal/features/auth/session_store.dart';
+import 'package:menwaal/features/habits/habit.dart';
+import 'package:menwaal/features/habits/reminders/habit_reminders.dart';
+import 'package:menwaal/features/habits/reminders/reminder_plan.dart';
+import 'package:menwaal/features/habits/reminders/task_due_reminders.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

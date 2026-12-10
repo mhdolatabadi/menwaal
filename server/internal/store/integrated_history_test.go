@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/mhdolatabadi/farash/server/internal/recurrence"
+	"github.com/mhdolatabadi/menwaal/server/internal/recurrence"
 )
 
 func TestRecurringUndoCannotDiscardSuccessorComment(t *testing.T) {

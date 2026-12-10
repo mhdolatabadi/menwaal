@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 )
 
 func TestHabitsAPI(t *testing.T) {

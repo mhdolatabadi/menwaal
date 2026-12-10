@@ -1,4 +1,4 @@
-import 'package:menval/features/tasks/data/task.dart' show dateKey;
+import 'package:menwaal/features/tasks/data/task.dart' show dateKey;
 
 /// An appointment owned by the current account, independent of task completion.
 class CalendarEvent {

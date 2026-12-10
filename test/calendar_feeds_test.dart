@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/api/api_client.dart';
-import 'package:menval/features/calendar/calendar_events_controller.dart';
-import 'package:menval/features/calendar_connections/calendar_connections.dart';
-import 'package:menval/features/calendar_connections/calendar_feeds_section.dart';
+import 'package:menwaal/core/api/api_client.dart';
+import 'package:menwaal/features/calendar/calendar_events_controller.dart';
+import 'package:menwaal/features/calendar_connections/calendar_connections.dart';
+import 'package:menwaal/features/calendar_connections/calendar_feeds_section.dart';
 import 'support/fake_calendar_events_api.dart';
 
 class FailingFeedEventsApi extends FakeCalendarEventsApi {

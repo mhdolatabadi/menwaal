@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/palette.dart';
-import 'package:menval/app/design_tokens.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/app/design_tokens.dart';
 
 abstract final class MenvalTheme {
   /// The palette the app ships with.

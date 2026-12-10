@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/app/press_depth.dart';
+import 'package:menwaal/app/press_depth.dart';
 
 void main() {
   testWidgets('plastic surface depresses and returns without stealing taps', (

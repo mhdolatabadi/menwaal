@@ -3,7 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"github.com/mhdolatabadi/farash/server/internal/store"
+	"github.com/mhdolatabadi/menwaal/server/internal/store"
 	"net/http"
 )
 
