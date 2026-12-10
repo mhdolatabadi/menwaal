@@ -7,7 +7,13 @@ revision="${2:?full source commit is required}"
 cd -- "$(dirname "$0")"
 config_dir="$(cd -- "$config_dir" && pwd -P)"
 [[ -f "$config_dir/.env" ]] || { echo 'Deployment configuration is missing.' >&2; exit 1; }
-grep -qE '^FARASH_DOMAIN=' "$config_dir/.env" || { echo 'FARASH_DOMAIN is missing.' >&2; exit 1; }
+domain="$(grep -E '^FARASH_DOMAIN=' "$config_dir/.env" | tail -n 1 | cut -d= -f2- || true)"
+[[ -n "$domain" ]] || { echo 'FARASH_DOMAIN is missing.' >&2; exit 1; }
+# The retired production hostname may still be in the private server config.
+if [[ "$domain" == farash.mhdolatabadi.ir ]]; then
+  domain=menwaal.mhdolatabadi.ir
+fi
+export FARASH_DOMAIN="$domain"
 proxy_network="$(grep -E '^FARASH_PROXY_NETWORK=' "$config_dir/.env" | tail -n 1 | cut -d= -f2- || true)"
 proxy_network="${proxy_network:-proxynet}"
 docker network inspect "$proxy_network" >/dev/null 2>&1 || {
@@ -29,7 +35,6 @@ bash ./backup.sh
 farash_compose up -d --no-build --remove-orphans
 docker image prune -f
 
-domain="$(grep -E '^FARASH_DOMAIN=' "$config_dir/.env" | cut -d= -f2-)"
 for attempt in $(seq 1 30); do
   if curl --connect-timeout 5 --max-time 15 -fsS "https://${domain}/api/v1/health"; then
     echo
