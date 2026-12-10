@@ -76,8 +76,8 @@ jobs:
           path: ${{ runner.temp }}/flutter-tests.json
           if-no-files-found: ignore
           retention-days: 14
-      - name: Check agenda across daylight-saving changes
-        run: flutter test test/due_views_test.dart
+      - name: Check calendar in a daylight-saving time zone
+        run: flutter test test/calendar_month_test.dart test/task_calendar_view_test.dart
         env:
           TZ: Europe/Berlin
       - name: Upload UI review captures
