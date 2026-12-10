@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:menwaal/app/soft.dart';
@@ -190,7 +191,6 @@ class _HabitsViewState extends State<HabitsView> {
                             nameWidth -
                             _streakWidth -
                             cellWidth,
-                        compact: compact,
                         settings: CalendarScope.of(context),
                         action: widget.embedded
                             ? _FilterMenu(controller: _c)
@@ -400,26 +400,14 @@ class _HistoryNavigation extends StatelessWidget {
     required this.columns,
     required this.viewportWidth,
     required this.settings,
-    required this.compact,
     this.action,
   });
 
   final ScrollController controller;
   final int today, columns;
   final double viewportWidth;
-  final bool compact;
   final CalendarSettings settings;
   final Widget? action;
-
-  void _move(int direction) {
-    if (!controller.hasClients) return;
-    final offset = direction == 0
-        ? 0.0
-        : controller.offset + direction * habitCellWidth * 7;
-    controller.jumpTo(
-      offset.clamp(0.0, controller.position.maxScrollExtent).toDouble(),
-    );
-  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -446,52 +434,16 @@ class _HistoryNavigation extends StatelessWidget {
       final label = sameMonth
           ? '${firstParts.first} تا $lastLabel'
           : '${formatDate(first, settings)} تا $lastLabel';
-      final navigation = Row(
-        children: [
-          SoftTile(
-            padding: EdgeInsets.zero,
-            radius: 12,
-            depth: compact ? 1.5 : 3,
-            child: MenvalIconButton(
-              tooltip: 'روزهای جدیدتر',
-              icon: Icons.chevron_right,
-              onPressed: () => _move(-1),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                label,
-                key: const ValueKey('habit-visible-period'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-          ),
-          SoftTile(
-            padding: EdgeInsets.zero,
-            radius: 12,
-            depth: compact ? 1.5 : 3,
-            child: MenvalIconButton(
-              tooltip: 'روزهای قدیمی‌تر',
-              icon: Icons.chevron_left,
-              onPressed: () => _move(1),
-            ),
-          ),
-          if (!compact || offset > 0)
-            TextButton(onPressed: () => _move(0), child: const Text('امروز')),
-        ],
+      final period = Text(
+        label,
+        key: const ValueKey('habit-visible-period'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.labelMedium,
       );
       return Row(
         children: [
-          if (viewportWidth >= 500)
-            SizedBox(width: 390, child: navigation)
-          else
-            Expanded(child: navigation),
-          if (viewportWidth >= 500) const Spacer(),
+          Expanded(child: period),
           ?action,
         ],
       );
@@ -629,14 +581,22 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
         ),
         SizedBox(width: cellWidth, child: _dateLabel(context, 0)),
         Expanded(
-          child: ListView.builder(
-            key: const ValueKey('habit-history-header'),
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            itemExtent: cellWidth,
-            controller: controller,
-            itemCount: columns - 1,
-            itemBuilder: (context, index) => _dateLabel(context, index + 1),
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: {
+                ...ScrollConfiguration.of(context).dragDevices,
+                PointerDeviceKind.mouse,
+              },
+            ),
+            child: ListView.builder(
+              key: const ValueKey('habit-history-header'),
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.zero,
+              itemExtent: cellWidth,
+              controller: controller,
+              itemCount: columns - 1,
+              itemBuilder: (context, index) => _dateLabel(context, index + 1),
+            ),
           ),
         ),
         SizedBox(
