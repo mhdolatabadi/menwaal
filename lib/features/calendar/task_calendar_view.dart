@@ -349,10 +349,15 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                     children: [
                       Row(
                         children: [
-                          IconButton(
-                            tooltip: 'هفتهٔ قبل',
-                            onPressed: () => _shiftWeek(-1),
-                            icon: const Icon(Icons.chevron_right),
+                          SoftTile(
+                            padding: EdgeInsets.zero,
+                            radius: 12,
+                            depth: 3,
+                            child: MenvalIconButton(
+                              tooltip: 'هفتهٔ قبل',
+                              onPressed: () => _shiftWeek(-1),
+                              icon: Icons.chevron_right,
+                            ),
                           ),
                           Expanded(
                             child: Text(
@@ -363,10 +368,15 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                               style: theme.textTheme.titleMedium,
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'هفتهٔ بعد',
-                            onPressed: () => _shiftWeek(1),
-                            icon: const Icon(Icons.chevron_left),
+                          SoftTile(
+                            padding: EdgeInsets.zero,
+                            radius: 12,
+                            depth: 3,
+                            child: MenvalIconButton(
+                              tooltip: 'هفتهٔ بعد',
+                              onPressed: () => _shiftWeek(1),
+                              icon: Icons.chevron_left,
+                            ),
                           ),
                           if (!widget.embedded)
                             TextButton(
@@ -410,12 +420,9 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                                               top: 4,
                                               bottom: 8,
                                             ),
-                                        child: Material(
-                                          color: Soft.surface(context),
-                                          borderRadius: BorderRadius.circular(
-                                            34,
-                                          ),
-                                          clipBehavior: Clip.antiAlias,
+                                        child: SoftWell(
+                                          padding: EdgeInsets.zero,
+                                          radius: 34,
                                           child: WeekTimeGrid(
                                             start: _start,
                                             tasks: _tasks,

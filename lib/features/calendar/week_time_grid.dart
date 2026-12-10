@@ -267,48 +267,43 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     final style = Theme.of(context).textTheme.labelSmall;
     return Padding(
       padding: const EdgeInsets.all(3),
-      child: Material(
-        color: Soft.surface(context),
-        shape: RoundedRectangleBorder(
-          side: Soft.hairline(context),
-          borderRadius: BorderRadius.circular(8),
+      child: SoftTile(
+        radius: 8,
+        depth: 2,
+        padding: EdgeInsets.zero,
+        key: ValueKey(
+          multiple
+              ? 'week-all-day-more-${dateKey(day)}'
+              : 'week-all-day-${first.id}',
         ),
-        child: InkWell(
-          key: ValueKey(
-            multiple
-                ? 'week-all-day-more-${dateKey(day)}'
-                : 'week-all-day-${first.id}',
-          ),
-          borderRadius: BorderRadius.circular(8),
-          onTap: multiple
-              ? () => _openAllDay(day, tasks)
-              : () => widget.onOpenTask(first),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+        onTap: multiple
+            ? () => _openAllDay(day, tasks)
+            : () => widget.onOpenTask(first),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                first.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style?.copyWith(color: scheme.onSurface),
+              ),
+              if (multiple)
                 Text(
-                  first.title,
+                  '+${persianDigits('${tasks.length - 1}')}',
+                  textDirection: TextDirection.ltr,
+                  semanticsLabel:
+                      '${persianDigits('${tasks.length}')} کار تمام‌روز',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: style?.copyWith(color: scheme.onSurface),
-                ),
-                if (multiple)
-                  Text(
-                    '+${persianDigits('${tasks.length - 1}')}',
-                    textDirection: TextDirection.ltr,
-                    semanticsLabel:
-                        '${persianDigits('${tasks.length}')} کار تمام‌روز',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  style: style?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w700,
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
@@ -442,53 +437,46 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                 ? 'رویداد '
                 : ''}${block.title}، $displayTime',
         button: true,
-        child: PressDepth(
-          child: Material(
-            color: color,
-            elevation: 1.3,
-            shadowColor: scheme.shadow.withValues(alpha: 0.19),
-            borderRadius: BorderRadius.circular(9),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: ValueKey(
-                'week-${block.event == null ? 'timed' : 'event'}-${block.id}-${block.dayIndex}',
-              ),
-              onTap: () => block.event != null
-                  ? widget.onOpenEvent?.call(block.event!)
-                  : widget.onOpenTask(block.task!),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        block.title,
-                        maxLines: height > 55 ? 3 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          height: 1.1,
-                        ),
-                      ),
+        child: SoftTile(
+          color: color,
+          radius: 9,
+          depth: 3,
+          padding: EdgeInsets.zero,
+          key: ValueKey(
+            'week-${block.event == null ? 'timed' : 'event'}-${block.id}-${block.dayIndex}',
+          ),
+          onTap: () => block.event != null
+              ? widget.onOpenEvent?.call(block.event!)
+              : widget.onOpenTask(block.task!),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    block.title,
+                    maxLines: height > 55 ? 3 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.1,
                     ),
-                    if (height > MediaQuery.textScalerOf(context).scale(42))
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          laneWidth < 100
-                              ? clock(block.startMinute)
-                              : displayTime,
-                          maxLines: 1,
-                          style: TextStyle(color: textColor, fontSize: 10),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+                if (height > MediaQuery.textScalerOf(context).scale(42))
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      laneWidth < 100 ? clock(block.startMinute) : displayTime,
+                      maxLines: 1,
+                      style: TextStyle(color: textColor, fontSize: 10),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
