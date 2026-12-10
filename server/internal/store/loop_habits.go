@@ -47,9 +47,9 @@ func parseLoopArchive(data []byte, now time.Time) ([]Habit, error) {
 		if dir == "" || name != "Checkmarks.csv" {
 			continue
 		}
-		before, _, found := strings.Cut(dir, " ")
+		before, _, _ := strings.Cut(strings.TrimSuffix(dir, "/"), " ")
 		n, err := strconv.Atoi(before)
-		if !found || err != nil || n < 1 || n > MaxHabits || histories[n] != nil {
+		if err != nil || n < 1 || n > MaxHabits || histories[n] != nil {
 			return nil, ErrInvalidLoopArchive
 		}
 		histories[n] = f
