@@ -13,6 +13,8 @@ void main() {
     Future<List<Task>> Function(DateTime, DateTime) loader, {
     CalendarSettings? settings,
   }) => MaterialApp(
+    builder: (context, child) =>
+        Directionality(textDirection: TextDirection.rtl, child: child!),
     home: CalendarScope(
       settings: settings ?? CalendarSettings(),
       child: Scaffold(
@@ -200,6 +202,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 2);
     expect(find.text('کار روز کناری'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('today remains distinguishable on a narrow RTL phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(app((from, to) async => []));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('month-day-2026-11-23')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.label?.contains('امروز') == true &&
+            widget.properties.selected == true,
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }
