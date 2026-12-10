@@ -60,17 +60,38 @@ class CalendarEventsController extends ChangeNotifier {
       },
     ).query;
     try {
-      final data = await _call(session, 'GET', '/api/v1/events?$query');
+      final results = await Future.wait([
+        _call(session, 'GET', '/api/v1/events?$query'),
+        _feedEvents(session, query),
+      ]);
       if (_disposed || generation != _generation) return const [];
       events = [
-        for (final e in data['events'] as List)
+        for (final e in results[0]['events'] as List)
           CalendarEvent.fromJson(Map<String, dynamic>.from(e as Map)),
+        for (final e in results[1]['events'] as List)
+          ?CalendarEvent.fromFeedJson(Map<String, dynamic>.from(e as Map)),
       ];
       _notify();
       return events;
     } on _EventSessionChanged {
       events = const [];
       rethrow;
+    }
+  }
+
+  /// Connected-calendar events are optional: a failure there must not hide
+  /// the account's own events.
+  Future<Map<String, dynamic>> _feedEvents(String session, String query) async {
+    try {
+      return await _call(
+        session,
+        'GET',
+        '/api/v1/calendar-feeds/events?$query',
+      );
+    } on _EventSessionChanged {
+      rethrow;
+    } catch (_) {
+      return const {'events': []};
     }
   }
 
@@ -149,6 +170,75 @@ class CalendarEventsController extends ChangeNotifier {
     } catch (failure) {
       error = _message(failure);
       return null;
+    } finally {
+      saving = false;
+      _notify();
+    }
+  }
+
+  Future<bool> googleSyncEnabled() async {
+    final session = token();
+    if (session == null) return false;
+    try {
+      final result = await _call(
+        session,
+        'GET',
+        '/api/v1/calendar-connections',
+      );
+      return result['write_consent_enabled'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> syncGoogleEvent(
+    CalendarEvent event,
+    Future<String?> Function(List<(String, String)> calendars) choose,
+  ) async {
+    final session = token();
+    if (session == null || saving || _disposed) return 'دوباره وارد شوید.';
+    saving = true;
+    _notify();
+    try {
+      const base = '/api/v1/calendar-connections';
+      final data = await _call(session, 'GET', base);
+      final connections = data['connections'] as List? ?? const [];
+      if (connections.isEmpty) {
+        return 'ابتدا حساب و تقویم Google را در تنظیمات وصل کنید.';
+      }
+      final connection = Uri.encodeComponent(connections.first['id'] as String);
+      final details = await _call(
+        session,
+        'GET',
+        '$base/$connection/calendars',
+      );
+      final calendars = [
+        for (final item in details['calendars'] as List)
+          if (item['selected'] == true)
+            (item['id'] as String, item['title'] as String? ?? 'تقویم Google'),
+      ];
+      if (calendars.isEmpty) {
+        return 'ابتدا یک تقویم Google را در تنظیمات انتخاب و ذخیره کنید.';
+      }
+      final choice = await choose(calendars);
+      if (choice == null) return '';
+      await _call(
+        session,
+        'POST',
+        '$base/$connection/sync-event',
+        body: {'event_id': event.id, 'calendar_id': choice},
+      );
+      return null;
+    } catch (failure) {
+      return switch (failure) {
+        ApiException(code: 'calendar_write_consent_required') =>
+          'در تنظیمات اتصال Google، اجازهٔ همگام‌سازی دوطرفه را بدهید.',
+        ApiException(code: 'calendar_sync_conflict') =>
+          'تغییرها با هم تداخل دارند. رویداد را در هر دو تقویم بررسی کنید.',
+        ApiException(code: 'calendar_sync_event_missing') =>
+          'رویداد پیوندخورده در Google پیدا نشد.',
+        _ => 'همگام‌سازی انجام نشد. دوباره تلاش کنید.',
+      };
     } finally {
       saving = false;
       _notify();

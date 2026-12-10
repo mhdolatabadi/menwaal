@@ -26,6 +26,8 @@ class CalendarFixture implements CalendarConnectionsApi {
     String path, {
     Map<String, Object?>? body,
   }) async {
+    // The bridge feed section has its own tests.
+    if (path.startsWith('/api/v1/calendar-feeds')) return {'feeds': []};
     requests.add((token, method, body));
     if (fail) throw ApiException('provider failure', code: failureCode);
     if (pending case final delayed?) {
@@ -259,10 +261,18 @@ void main() {
           image.dispose();
         });
       }
-      await tester.scrollUntilVisible(find.text('جلسهٔ مطالعه'), 250);
+      await tester.scrollUntilVisible(
+        find.text('جلسهٔ مطالعه'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('· تمام‌روز'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(find.text('قطع اتصال Google'), 250);
+      await tester.scrollUntilVisible(
+        find.text('قطع اتصال Google'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('قطع اتصال Google'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('انصراف'));
@@ -270,7 +280,11 @@ void main() {
       api.fail = true;
       await tester.tap(find.byTooltip('بررسی وضعیت اتصال'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('بازخوانی اطلاعات'), -250);
+      await tester.scrollUntilVisible(
+        find.text('بازخوانی اطلاعات'),
+        -250,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(tester.takeException(), isNull);
       api.fail = false;
       await tester.tap(find.text('بازخوانی اطلاعات'));
@@ -320,12 +334,13 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(find.text('حساب Google متصل است.'), findsNothing);
+      final completionField = find.widgetWithText(TextField, 'کد تأیید اتصال');
       await tester.scrollUntilVisible(
-        find.byType(TextField),
+        completionField,
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.enterText(find.byType(TextField), 'a' * 43);
+      await tester.enterText(completionField, 'a' * 43);
       await tester.pump();
       await tester.scrollUntilVisible(
         find.text('ثبت اتصال'),
@@ -337,7 +352,12 @@ void main() {
       expect(api.requests.where((r) => r.$2 == 'POST').last.$3, {
         'completion_code': 'a' * 43,
       });
-      expect(find.byType(TextField), findsNothing);
+      expect(completionField, findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('حساب Google متصل است.'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('حساب Google متصل است.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

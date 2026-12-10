@@ -8,6 +8,7 @@ import 'package:menval/features/calendar/task_month_view.dart';
 import 'package:menval/features/calendar/week_time_grid.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/core/widgets/safe_bottom_sheet.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/app/controls.dart';
 import 'package:menval/features/calendar/calendar_event.dart';
@@ -79,6 +80,16 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
   }
 
   void _openEvent(CalendarEvent event) {
+    if (event.readOnly) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '«${event.title}» از تقویم متصل آمده و در منوال فقط خواندنی است.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() {
       _initialRange = null;
       _editing = event;
@@ -221,10 +232,10 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
 
   void _openTask(Task task) {
     final due = task.due;
-    showModalBottomSheet<void>(
+    showSafeBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (context) => SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(

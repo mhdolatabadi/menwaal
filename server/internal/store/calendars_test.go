@@ -19,7 +19,7 @@ func TestCalendarBrokerIsolationReplaySelectionAndDisconnectFence(t *testing.T) 
 	if e != nil {
 		t.Fatal(e)
 	}
-	if e = s.Begin(ctx, a.ID, "ticket", []byte("encrypted-verifier"), "web", false); e != nil {
+	if e = s.Begin(ctx, a.ID, "ticket", []byte("encrypted-verifier"), "web", false, false); e != nil {
 		t.Fatal(e)
 	}
 	attempt, e := s.Start(ctx, "ticket", "state", "browser")
@@ -79,7 +79,7 @@ func TestCalendarBrokerIsolationReplaySelectionAndDisconnectFence(t *testing.T) 
 	if e = pool.QueryRow(ctx, `SELECT count(*) FROM connected_calendars`).Scan(&count); e != nil || count != 0 {
 		t.Fatal("disconnect retained calendar data", count, e)
 	}
-	if e = s.Begin(ctx, a.ID, "expired", []byte("v"), "android", false); e != nil {
+	if e = s.Begin(ctx, a.ID, "expired", []byte("v"), "android", false, false); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = pool.Exec(ctx, `UPDATE calendar_oauth_attempts SET expires_at=now()-interval '1 second'`); e != nil {
@@ -89,11 +89,11 @@ func TestCalendarBrokerIsolationReplaySelectionAndDisconnectFence(t *testing.T) 
 		t.Fatal("expired start", e)
 	}
 	for i := 0; i < 3; i++ {
-		if e = s.Begin(ctx, a.ID, string(rune('A'+i)), []byte("v"), "web", false); e != nil {
+		if e = s.Begin(ctx, a.ID, string(rune('A'+i)), []byte("v"), "web", false, false); e != nil {
 			t.Fatal(e)
 		}
 	}
-	if e = s.Begin(ctx, a.ID, "overflow", []byte("v"), "web", false); !errors.Is(e, cal.ErrLimit) {
+	if e = s.Begin(ctx, a.ID, "overflow", []byte("v"), "web", false, false); !errors.Is(e, cal.ErrLimit) {
 		t.Fatal("unbounded attempts", e)
 	}
 }

@@ -1,8 +1,10 @@
 """Capture the offline fixture on an ephemeral CI emulator, including OS insets."""
+import json
 import os
 import pathlib
 import re
 import subprocess
+import statistics
 import struct
 import time
 import xml.etree.ElementTree as ET
@@ -158,17 +160,41 @@ def start_fixture():
     time.sleep(8)
 
 
+def navigation_summary(lines):
+    samples = [json.loads(line) for line in lines]
+    metrics = []
+    for offset, label in enumerate(('Calendar', 'Habits', 'Tasks')):
+        group = samples[offset::3]
+        latency = [row['next_framework_frame_us'] / 1000 for row in group
+                   if row['next_framework_frame_us'] is not None]
+        slow = sum(row['over_16_7ms'] for row in group)
+        frames = sum(row['frames'] for row in group)
+        first = (f'{statistics.median(latency):.0f} ms median, {max(latency):.0f} ms max'
+                 if latency else 'no framework timing')
+        metrics.append(f'{label}: {first} ({len(latency)}/{len(group)} taps), {slow}/{frames} frames over 16.7 ms')
+    return ' | '.join(metrics)
+
+
 def measure_navigation():
-    # Coordinates are obtained once so UIAutomator does not perturb frames.
-    xml = window_xml()
-    labels = ('تقویم', 'عادت‌ها', 'کارها') * 3
+    # Wait for the app's accessibility tree before sampling any frames.
+    tabs = ('تقویم', 'عادت‌ها', 'کارها')
+    for _ in range(12):
+        xml = window_xml()
+        (OUT / 'last-window.xml').write_bytes(xml)
+        if clear_launcher_anr(xml):
+            continue
+        nodes = {label: matching_nodes(xml, label) for label in tabs}
+        if all(nodes.values()):
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError('Navigation benchmark could not find all three tabs')
+
     points = {}
-    for label in set(labels):
-        matches = matching_nodes(xml, label)
-        if not matches:
-            raise RuntimeError(f'Navigation benchmark could not find {label}')
+    for label, matches in nodes.items():
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', matches[0].get('bounds')))
         points[label] = (str((x1+x2)//2), str((y1+y2)//2))
+    labels = tabs * 3
     before = adb('logcat', '-d', '-s', 'flutter:I').count(b'MENVAL_NAV_PERF ')
     for label in labels:
         adb('shell', 'input', 'tap', *points[label])
@@ -179,7 +205,7 @@ def measure_navigation():
     if len(lines) != len(labels):
         raise RuntimeError(f'Expected {len(labels)} navigation samples, got {len(lines)}')
     (OUT / 'navigation-perf.ndjson').write_bytes(b'\n'.join(lines) + b'\n')
-    print(f'Menval navigation measurements: {len(lines)} samples', flush=True)
+    print(f'::notice title=Android tab navigation (debug emulator)::{navigation_summary(lines)}', flush=True)
 
 
 def capture_core():

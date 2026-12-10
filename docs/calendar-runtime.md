@@ -42,7 +42,8 @@ Only the browser ticket entry and Google callback are public.
 | `GET /api/v1/calendar-connections` | `{configured, connections:[{id,provider,status,version}]}`; explicit configured=false when disabled. |
 | `POST /api/v1/calendar-connections/google/authorize` | `{client:"web"\|"android",consent?:boolean}` → `{start_url}`. Open the returned URL in the system browser. |
 | `GET /api/v1/calendar-authorize/start?ticket=` | Single-use 256-bit broker ticket, Secure/HttpOnly/SameSite=Lax correlation cookie, redirect to Google with S256 PKCE and state. |
-| `GET /api/v1/calendar-connections/google/callback` | Consume matching state+cookie once; exchange code server-side, then fixed HTTPS return with no tokens or code in the destination. |
+| `GET /api/v1/calendar-connections/google/callback` | Consume matching state+cookie once; exchange the Google code server-side and display a one-use app completion code. |
+| `POST /api/v1/calendar-connections/google/complete` | `{completion_code}` activates the new connection for the authenticated owner. |
 | `GET /api/v1/calendar-connections/{id}/calendars` | `{calendars:[{id,title,time_zone,selected}],version}` after a complete provider calendar-list read. |
 | `PUT /api/v1/calendar-connections/{id}/selection` | `{calendar_ids:[opaque IDs],version}` → `{version}`. |
 | `GET /api/v1/calendar-connections/{id}/events?from=&to=` | RFC3339 instants, window ≤93 days → `{events,complete:true}` only after every requested page completes. |
@@ -106,3 +107,23 @@ Checked 2026-10-25:
 - https://developers.google.com/identity/protocols/oauth2/web-server
 - https://developers.google.com/workspace/calendar/api/auth
 - https://developers.google.com/workspace/calendar/api/v3/reference/events/list
+
+## Manual two-way sync for a timed event
+
+When `CALENDAR_GOOGLE_WRITE_CONSENT_ENABLED=true`, the authorized owner can
+request write consent in calendar settings. The browser displays a one-use
+completion code. Entering it in the authenticated app activates the grant.
+A fresh authorization replaces the previous connection, so select calendars
+again afterward.
+
+In Menval, save a non-recurring timed event, reopen it, and choose
+«همگام‌سازی با Google». Select a Google calendar that you enabled in settings.
+The first sync creates the Google event. Running sync again applies single-sided
+edits to the other calendar. Simultaneous changes stop with a conflict; review
+the event on both sides and make the fields agree before retrying. Deleting the
+Google event stops the sync. No background sync, external event import, or
+recurring event sync is part of this flow.
+
+Only turn on the write-consent flag after testing with a Google account in
+the OAuth test audience. Keep the existing read-only integration available
+during the rollout.

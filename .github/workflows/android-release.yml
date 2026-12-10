@@ -75,7 +75,7 @@ jobs:
         run: python3 tool/prepare_android_signing.py
       - name: Build signed release APK and AAB
         env:
-          API_BASE_URL: ${{ vars.FARASH_API_BASE_URL || 'https://farash.mhdolatabadi.ir' }}
+          API_BASE_URL: ${{ vars.MENWAAL_API_BASE_URL || 'https://menwaal.mhdolatabadi.ir' }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |

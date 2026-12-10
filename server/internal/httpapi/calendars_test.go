@@ -23,10 +23,15 @@ type calendarProvider struct {
 	verifier, challenge string
 	reads               int
 	revokeFail          bool
+	writeRequested      bool
+	grantWrite          bool
+	syncEvent           cal.GoogleSyncEvent
+	syncInserts         int
 }
 
-func (p *calendarProvider) AuthorizeURL(state, challenge string, consent bool) string {
+func (p *calendarProvider) AuthorizeURL(state, challenge string, consent, writeAccess bool) string {
 	p.challenge = challenge
+	p.writeRequested = writeAccess
 	return "https://accounts.google.com/consent?state=" + state
 }
 func (p *calendarProvider) Exchange(_ context.Context, code, verifier string) (cal.Token, error) {
@@ -34,7 +39,11 @@ func (p *calendarProvider) Exchange(_ context.Context, code, verifier string) (c
 	if code != "valid-code" {
 		return cal.Token{}, cal.ErrReconnect
 	}
-	return cal.Token{Access: "private-access", Refresh: "private-refresh", Scope: cal.ListScope + " " + cal.EventsScope, Expiry: time.Now().Add(time.Hour)}, nil
+	scope := cal.EventsScope
+	if p.grantWrite {
+		scope = cal.EventsWriteScope
+	}
+	return cal.Token{Access: "private-access", Refresh: "private-refresh", Scope: cal.ListScope + " " + scope, Expiry: time.Now().Add(time.Hour)}, nil
 }
 func (p *calendarProvider) Refresh(_ context.Context, t cal.Token) (cal.Token, error) { return t, nil }
 func (p *calendarProvider) Revoke(context.Context, cal.Token) error {
@@ -50,7 +59,28 @@ func (p *calendarProvider) Calendars(context.Context, cal.Token, string) ([]cal.
 func (p *calendarProvider) Events(context.Context, cal.Token, string, time.Time, time.Time, string) ([]cal.Event, string, error) {
 	return []cal.Event{{ID: "google-event", Title: "جلسه", Start: cal.Moment{Date: "2026-10-25"}, End: cal.Moment{Date: "2026-10-27"}}}, "", nil
 }
-func newCalendarAPI(t *testing.T) (*dbAPI, *calendarProvider) {
+func (p *calendarProvider) FetchSyncEvent(context.Context, cal.Token, string, string, string) (cal.GoogleSyncEvent, error) {
+	if p.syncEvent.ETag == "" {
+		return cal.GoogleSyncEvent{}, cal.ErrRemoteGone
+	}
+	return p.syncEvent, nil
+}
+
+func (p *calendarProvider) InsertSyncEvent(_ context.Context, _ cal.Token, _, id string, fields cal.SyncFields) (cal.GoogleSyncEvent, error) {
+	p.syncInserts++
+	p.syncEvent = cal.GoogleSyncEvent{SyncFields: fields, ETag: "first", Marker: id}
+	return p.syncEvent, nil
+}
+
+func (p *calendarProvider) PatchSyncEvent(_ context.Context, _ cal.Token, _, _, etag string, fields cal.SyncFields) (cal.GoogleSyncEvent, error) {
+	if p.syncEvent.ETag != etag {
+		return cal.GoogleSyncEvent{}, cal.ErrSyncConflict
+	}
+	p.syncEvent.ETag, p.syncEvent.SyncFields = "patched", fields
+	return p.syncEvent, nil
+}
+
+func newCalendarAPI(t *testing.T, writeConsentEnabled bool) (*dbAPI, *calendarProvider) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -70,7 +100,7 @@ func newCalendarAPI(t *testing.T) (*dbAPI, *calendarProvider) {
 	}
 	data := store.New(pool)
 	provider := &calendarProvider{}
-	config := cal.Config{ClientID: "client", ClientSecret: "secret", CallbackURL: "https://api.example/api/v1/calendar-connections/google/callback", WebReturnURL: "https://app.example/", AndroidReturnURL: "https://app.example/calendar-return", KeyID: "one", Keys: map[string][]byte{"one": make([]byte, 32)}}
+	config := cal.Config{WriteConsentEnabled: writeConsentEnabled, ClientID: "client", ClientSecret: "secret", CallbackURL: "https://api.example/api/v1/calendar-connections/google/callback", WebReturnURL: "https://app.example/", AndroidReturnURL: "https://app.example/calendar-return", KeyID: "one", Keys: map[string][]byte{"one": make([]byte, 32)}}
 	return &dbAPI{t: t, handler: NewHandler(Config{Store: data, AuthSecret: []byte("test-secret"), Calendar: &cal.Service{Repo: data, Provider: provider, Config: config}})}, provider
 }
 func TestCalendarDisabledIsAuthenticatedAndExplicit(t *testing.T) {
@@ -88,10 +118,10 @@ func TestCalendarDisabledIsAuthenticatedAndExplicit(t *testing.T) {
 	}
 }
 func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
-	api, provider := newCalendarAPI(t)
+	api, provider := newCalendarAPI(t, false)
 	alice := api.register("calendar-alice@example.com")
 	bob := api.register("calendar-bob@example.com")
-	for _, body := range []any{map[string]any{"client": "evil", "return_url": "https://evil"}, map[string]any{"client": "web", "owner_id": "bob"}} {
+	for _, body := range []any{map[string]any{"client": "evil", "return_url": "https://evil"}, map[string]any{"client": "web", "owner_id": "bob"}, map[string]any{"client": "web", "write_access": true}} {
 		if code := api.do("POST", "/api/v1/calendar-connections/google/authorize", alice, body, nil); code != 400 {
 			t.Fatal("validation", code)
 		}
@@ -133,8 +163,20 @@ func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
 	request.AddCookie(cookie)
 	complete := httptest.NewRecorder()
 	api.handler.ServeHTTP(complete, request)
-	if complete.Code != 303 || complete.Header().Get("Location") != "https://app.example/" {
+	if complete.Code != 200 {
 		t.Fatal(complete.Code, complete.Body.String())
+	}
+	code := calendarCompletionCode(t, complete)
+	completionPath := "/api/v1/calendar-connections/google/complete"
+	payload := map[string]string{"completion_code": code}
+	if status := api.do("POST", completionPath, bob, payload, nil); status != 404 {
+		t.Fatal("foreign completion", status)
+	}
+	if status := api.do("POST", completionPath, alice, payload, nil); status != 200 {
+		t.Fatal("complete", status)
+	}
+	if status := api.do("POST", completionPath, alice, payload, nil); status != 404 {
+		t.Fatal("replayed completion", status)
 	}
 	challengeBytes := sha256.Sum256([]byte(provider.verifier))
 	if provider.challenge != base64.RawURLEncoding.EncodeToString(challengeBytes[:]) {
@@ -203,4 +245,107 @@ func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
 	if code := api.do("GET", window, alice, nil, nil); code != 404 {
 		t.Fatal("local disconnect", code)
 	}
+}
+
+func calendarCompletionCode(t *testing.T, response *httptest.ResponseRecorder) string {
+	t.Helper()
+	_, tail, ok := strings.Cut(response.Body.String(), "id=\"completion-code\">")
+	code, _, closed := strings.Cut(tail, "</code>")
+	if !ok || !closed || len(code) != 43 {
+		t.Fatal("missing completion code")
+	}
+	return code
+}
+
+func TestCalendarWriteConsentRequiresExplicitProviderGrant(t *testing.T) {
+	api, provider := newCalendarAPI(t, true)
+	user := api.register("calendar-write-consent@example.com")
+	const authorizePath = "/api/v1/calendar-connections/google/authorize"
+	const connectionsPath = "/api/v1/calendar-connections"
+
+	runOAuth := func(writeRequested, grantWrite bool) int {
+		t.Helper()
+		provider.grantWrite = grantWrite
+		var prepared struct {
+			StartURL string `json:"start_url"`
+		}
+		if code := api.do("POST", authorizePath, user, map[string]any{"client": "web", "write_access": writeRequested}, &prepared); code != 200 {
+			t.Fatal("begin authorization", code)
+		}
+		start := httptest.NewRecorder()
+		api.handler.ServeHTTP(start, httptest.NewRequest("GET", prepared.StartURL, nil))
+		if start.Code != 303 || provider.writeRequested != writeRequested {
+			t.Fatal("start authorization", start.Code, provider.writeRequested)
+		}
+		location, err := url.Parse(start.Header().Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		callback := httptest.NewRequest("GET", connectionsPath+"/google/callback?state="+location.Query().Get("state")+"&code=valid-code", nil)
+		callback.AddCookie(start.Result().Cookies()[0])
+		complete := httptest.NewRecorder()
+		api.handler.ServeHTTP(complete, callback)
+		if complete.Code != 200 {
+			return complete.Code
+		}
+		return api.do("POST", connectionsPath+"/google/complete", user,
+			map[string]string{"completion_code": calendarCompletionCode(t, complete)}, nil)
+	}
+
+	if code := runOAuth(false, false); code != 200 {
+		t.Fatal("read-only authorization", code)
+	}
+	var before, after struct{ Connections []cal.Connection }
+	if code := api.do("GET", connectionsPath, user, nil, &before); code != 200 || len(before.Connections) != 1 {
+		t.Fatal("initial connection", code, before)
+	}
+	if code := runOAuth(true, false); code != 409 {
+		t.Fatal("missing write scope", code)
+	}
+	if code := api.do("GET", connectionsPath, user, nil, &after); code != 200 || len(after.Connections) != 1 || after.Connections[0].ID != before.Connections[0].ID {
+		t.Fatal("partial consent replaced the original connection", code, after)
+	}
+	if code := runOAuth(true, true); code != 200 {
+		t.Fatal("write authorization", code)
+	}
+	after.Connections = nil
+	if code := api.do("GET", connectionsPath, user, nil, &after); code != 200 || len(after.Connections) != 1 {
+		t.Fatal("write connection", code, after)
+	}
+	path := connectionsPath + "/" + after.Connections[0].ID
+	var choices struct {
+		Calendars []cal.Calendar
+		Version   int64
+	}
+	if code := api.do("GET", path+"/calendars", user, nil, &choices); code != 200 || len(choices.Calendars) != 1 {
+		t.Fatal("calendar choices", code, choices)
+	}
+	calendarID := choices.Calendars[0].ID
+	if code := api.do("PUT", path+"/selection", user, map[string]any{"calendar_ids": []string{calendarID}, "version": choices.Version}, nil); code != 200 {
+		t.Fatal("calendar selection", code)
+	}
+	eventPath := "/api/v1/events"
+	var created struct{ Event store.CalendarEvent }
+	input := map[string]string{
+		"title": "جلسه", "start_at": "2026-12-04T10:00:00Z",
+		"end_at": "2026-12-04T11:00:00Z", "time_zone": "UTC",
+	}
+	if code := api.do("POST", eventPath, user, input, &created); code != 201 {
+		t.Fatal("native event", code)
+	}
+	syncBody := map[string]string{"event_id": created.Event.ID, "calendar_id": calendarID}
+	for i := 0; i < 2; i++ {
+		if code := api.do("POST", path+"/sync-event", user, syncBody, nil); code != 200 || provider.syncInserts != 1 {
+			t.Fatal("idempotent export", code, provider.syncInserts)
+		}
+	}
+	provider.syncEvent.Title, provider.syncEvent.ETag = "ویرایش گوگل", "changed"
+	if code := api.do("POST", path+"/sync-event", user, syncBody, nil); code != 200 {
+		t.Fatal("import Google edit", code)
+	}
+	var listing struct{ Events []store.CalendarEvent }
+	if code := api.do("GET", eventPath+"?from=2026-12-04T00:00:00Z&to=2026-12-05T00:00:00Z", user, nil, &listing); code != 200 || len(listing.Events) != 1 || listing.Events[0].Title != "ویرایش گوگل" {
+		t.Fatal("reconciled event", code, listing)
+	}
+
 }

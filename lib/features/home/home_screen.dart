@@ -1489,23 +1489,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: _sidebar(),
                   ),
                 ),
-                bottomNavigationBar: composer == null
-                    ? _approvedNav()
-                    : Padding(
-                        padding: EdgeInsets.only(bottom: keyboard),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: available * .5,
-                              ),
-                              child: SingleChildScrollView(child: composer),
-                            ),
-                            if (keyboard == 0) _approvedNav(),
-                          ],
+                bottomNavigationBar: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (composer != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: available * .5,
+                          ),
+                          child: SingleChildScrollView(child: composer),
                         ),
-                      ),
+                      if (composer == null || keyboard == 0) _approvedNav(),
+                    ],
+                  ),
+                ),
                 floatingActionButtonLocation:
                     FloatingActionButtonLocation.startFloat,
                 floatingActionButton:

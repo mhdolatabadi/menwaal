@@ -11,11 +11,20 @@ abstract interface class CalendarConnectionsApi {
 }
 
 class CalendarConnection {
-  const CalendarConnection(this.id, this.status);
+  const CalendarConnection(
+    this.id,
+    this.status, {
+    this.writeAuthorized = false,
+  });
   factory CalendarConnection.fromJson(Map<String, dynamic> json) =>
-      CalendarConnection(json['id'] as String, json['status'] as String);
+      CalendarConnection(
+        json['id'] as String,
+        json['status'] as String,
+        writeAuthorized: json['write_authorized'] == true,
+      );
   final String id;
   final String status;
+  final bool writeAuthorized;
   bool get needsReconnect => status == 'reconnect_required';
 }
 
@@ -68,6 +77,7 @@ class CalendarConnectionsController extends ChangeNotifier {
   final String? _session;
   bool _disposed = false;
   bool busy = false, loaded = false, configured = false;
+  bool writeConsentEnabled = false, writeUpgrade = false;
   String? error, notice;
   CalendarConnection? connection;
   List<ConnectedCalendar> calendars = const [];
@@ -93,6 +103,8 @@ class CalendarConnectionsController extends ChangeNotifier {
       selection = {};
       authorization = null;
       configured = false;
+      writeConsentEnabled = false;
+      writeUpgrade = false;
       error = 'حساب تغییر کرده است. این صفحه را ببندید و دوباره باز کنید.';
       return false;
     }
@@ -165,6 +177,7 @@ class CalendarConnectionsController extends ChangeNotifier {
     authorization = null;
     final data = await _call('GET', _base);
     configured = data['configured'] == true;
+    writeConsentEnabled = data['write_consent_enabled'] == true;
     final rows = data['connections'] as List? ?? const [];
     connection = rows.isEmpty
         ? null
@@ -206,16 +219,24 @@ class CalendarConnectionsController extends ChangeNotifier {
     ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
   }
 
-  Future<void> prepareAuthorization(String client) => _run(() async {
+  Future<void> prepareAuthorization(
+    String client, {
+    bool writeAccess = false,
+  }) => _run(() async {
     final data = await _call(
       'POST',
       '$_base/google/authorize',
-      body: {'client': client, 'consent': true},
+      body: {
+        'client': client,
+        'consent': true,
+        if (writeAccess) 'write_access': true,
+      },
     );
     final uri = Uri.parse(data['start_url'] as String);
     if (uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
       throw const FormatException('Unsupported authorization address');
     }
+    writeUpgrade = writeAccess;
     authorization = uri;
   });
 
@@ -254,6 +275,7 @@ class CalendarConnectionsController extends ChangeNotifier {
       );
       authorization = null;
       await _details();
+      writeUpgrade = false;
       notice = 'اتصال Google ثبت شد.';
     });
   }
