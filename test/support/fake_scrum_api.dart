@@ -24,7 +24,7 @@ class FakeScrumApi extends FakeTasksApi
     final uri = Uri.parse(path);
     if (verb == 'GET' && uri.path == '/api/v1/search') {
       final query = uri.queryParameters['q'] ?? '';
-      if (query != '' && query != 'مطالعه') {
+      if (query != '' && query != 'مطالعه' && query != 'p1') {
         throw UnsupportedError('Unsupported synthetic preview query');
       }
       return {
@@ -32,7 +32,9 @@ class FakeScrumApi extends FakeTasksApi
           for (final task in all)
             if (!isDeleted(task.id) &&
                 !task.isCompleted &&
-                (query.isEmpty || task.title.contains(query)))
+                (query.isEmpty ||
+                    task.title.contains(query) ||
+                    (query == 'p1' && task.priority == TaskPriority.p1)))
               _json(task),
         ],
         'has_more': false,
@@ -92,6 +94,7 @@ class FakeScrumApi extends FakeTasksApi
     seed(
       'inbox',
       'مطالعهٔ فصل اول کتاب',
+      priority: TaskPriority.p1,
       dates: const TaskDates(due: TaskDue(date: '2026-10-22')),
     );
     final a = seed('personal', 'مطالعهٔ فصل دوم کتاب');
