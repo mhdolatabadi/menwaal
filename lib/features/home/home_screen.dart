@@ -14,8 +14,6 @@ import 'package:menwaal/features/habits/reminders/habit_reminders.dart';
 import 'package:menwaal/features/habits/reminders/local_reminders.dart';
 import 'package:menwaal/features/habits/reminders/task_due_preference.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
-import 'package:menwaal/features/matrix/matrix.dart';
-import 'package:menwaal/features/matrix/matrix_view.dart';
 import 'package:menwaal/features/search/filter_editor.dart';
 import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/search/search_view.dart';
@@ -92,7 +90,7 @@ class HomeScreen extends StatefulWidget {
   /// The device's habit reminders, where the platform can show them.
   final HabitReminders? habitReminders;
 
-  /// Where device-only choices such as the matrix rules are kept; the
+  /// Where device-only preferences are kept; the
   /// secure device store when null.
   final CalendarSettingsStore? settingsStore;
 
@@ -245,7 +243,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _focus.dispose();
     widget.startView?.removeListener(_applyStartView);
     _labels?.dispose();
-    _matrix?.dispose();
     _filters?.dispose();
     super.dispose();
   }
@@ -418,6 +415,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _quickAdd({String? initialText}) async {
     if (_quickAdding) return;
+    if (_workspaceEdits.hasOwner && !await _workspaceEdits.closeEditor()) {
+      return;
+    }
     if (_section != 0 && _section != 1) await _switchSection(0);
     if (!mounted) return;
     final selected = _section == 1 && _view == null && _labelId == null
@@ -1476,31 +1476,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  MatrixRules? _matrix;
-  MatrixRules get _matrixRules => _matrix ??= MatrixRules(
-    store: widget.settingsStore ?? SecureCalendarSettingsStore(),
-  )..load();
-
-  void _openMatrix(SearchApi api) {
-    _scaffoldKey.currentState?.closeDrawer();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TrackerScope(
-          tracker: _tracker,
-          child: MatrixView(
-            search: api,
-            tasks: widget.tasksApi,
-            sections: widget.sectionsApi,
-            labels: _labels,
-            token: widget.token,
-            projects: () => widget.projects.projects,
-            rules: _matrixRules,
-          ),
-        ),
-      ),
-    );
-  }
-
   void _openSearch(SearchApi api, {SavedFilter? filter}) {
     _scaffoldKey.currentState?.closeDrawer();
     Navigator.of(context).push(
@@ -1616,16 +1591,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? const Icon(Icons.check_circle_outline)
                 : null,
             onTap: () => unawaited(_toggleTaskDueNotifications()),
-          ),
-        ),
-      if (widget.tasksApi case final SearchApi api)
-        SidebarRow(
-          key: const ValueKey('tool-matrix'),
-          selected: false,
-          child: ListTile(
-            leading: const Icon(Icons.grid_view_outlined),
-            title: const Text('ماتریس آیزنهاور'),
-            onTap: () => _openMatrix(api),
           ),
         ),
     ],
@@ -1874,23 +1839,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: _sidebar(),
                   ),
                 ),
-                bottomNavigationBar: composer == null
-                    ? _approvedNav()
-                    : Padding(
-                        padding: EdgeInsets.only(bottom: keyboard),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: available * .5,
-                              ),
-                              child: SingleChildScrollView(child: composer),
-                            ),
-                            if (keyboard == 0) _approvedNav(),
-                          ],
+                bottomNavigationBar: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (composer != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: available * .5,
+                          ),
+                          child: SingleChildScrollView(child: composer),
                         ),
-                      ),
+                      if (composer == null || keyboard == 0) _approvedNav(),
+                    ],
+                  ),
+                ),
                 floatingActionButtonLocation:
                     FloatingActionButtonLocation.startFloat,
                 floatingActionButton:
@@ -2143,7 +2107,7 @@ class _AccountRow extends StatelessWidget {
           value: _AccountAction.calendar,
           child: ListTile(
             leading: Icon(Icons.calendar_month_outlined),
-            title: Text('تنظیمات تقویم'),
+            title: Text('نمایش و تقویم'),
           ),
         ),
         if (calendarConnectionsApi != null)

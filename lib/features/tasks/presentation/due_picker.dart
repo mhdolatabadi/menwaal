@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/core/calendar/date_labels.dart';
@@ -18,10 +19,9 @@ Future<TaskDates?> showDuePicker(
   required TaskDates initial,
   bool dueOnly = false,
   DateTime? now,
-}) => showModalBottomSheet<TaskDates>(
+}) => showSafeBottomSheet<TaskDates>(
   context: context,
   isScrollControlled: true,
-  useSafeArea: true,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
   ),
@@ -33,10 +33,9 @@ Future<DateTime?> showCalendarDayPicker(
   BuildContext context, {
   required DateTime initial,
 }) async {
-  final dates = await showModalBottomSheet<TaskDates>(
+  final dates = await showSafeBottomSheet<TaskDates>(
     context: context,
     isScrollControlled: true,
-    useSafeArea: true,
     builder: (_) => DuePicker(
       initial: TaskDates(due: TaskDue.onDay(initial)),
       dueOnly: true,
@@ -189,186 +188,195 @@ class _DuePickerState extends State<DuePicker> {
       ('هفتهٔ بعد', nextWeek),
     ];
     return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 12,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.dueOnly ? 'تغییر تاریخ' : 'تاریخ و ساعت',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            if (!widget.dueOnly) ...[
-              SegmentedButton<_Target>(
-                segments: const [
-                  ButtonSegment(
-                    value: _Target.due,
-                    icon: Icon(Icons.event),
-                    label: Text('تاریخ انجام'),
-                  ),
-                  ButtonSegment(
-                    value: _Target.deadline,
-                    icon: Icon(Icons.hourglass_bottom),
-                    label: Text('مهلت'),
-                  ),
-                ],
-                selected: {_target},
-                onSelectionChanged: (s) => setState(() {
-                  _target = s.single;
-                  _month = null;
-                }),
-              ),
-              const SizedBox(height: 12),
-            ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (label, day) in quick)
-                  ChoiceChip(
-                    label: Text(label),
-                    tooltip: formatDate(
-                      day,
-                      settings,
-                      today: _today,
-                      withWeekday: true,
-                    ),
-                    selected: _selected == day,
-                    onSelected: (_) => _select(day),
-                  ),
-                if (!widget.dayOnly)
-                  ChoiceChip(
-                    label: Text(
-                      _target == _Target.due ? 'بدون تاریخ' : 'بدون مهلت',
-                    ),
-                    selected: _selected == null,
-                    onSelected: (_) => _select(null),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _MonthGrid(
-              settings: settings,
-              month: _month ?? _monthOf(_selected ?? _today, settings),
-              today: _today,
-              selected: _selected,
-              onSelect: _select,
-              onShift: (by) => _shiftMonth(by, settings),
-            ),
-            if (!widget.dayOnly && _target == _Target.due && _day != null) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('ساعت انجام', style: theme.textTheme.bodyMedium),
-                  if (_time == null)
-                    TextButton.icon(
-                      onPressed: _enableTime,
-                      icon: const Icon(Icons.schedule_outlined),
-                      label: const Text('افزودن ساعت'),
-                    )
-                  else ...[
-                    DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: _time!.hour,
-                        menuMaxHeight: 320,
-                        items: [
-                          for (var hour = 0; hour < 24; hour++)
-                            DropdownMenuItem<int>(
-                              value: hour,
-                              child: Text(hour.toString().padLeft(2, '0')),
-                            ),
-                        ],
-                        onChanged: (hour) {
-                          if (hour == null) return;
-                          setState(
-                            () => _time = TimeOfDay(
-                              hour: hour,
-                              minute: _time!.minute,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(':'),
-                    ),
-                    DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: _time!.minute,
-                        menuMaxHeight: 320,
-                        items: [
-                          for (var minute = 0; minute < 60; minute++)
-                            DropdownMenuItem<int>(
-                              value: minute,
-                              child: Text(minute.toString().padLeft(2, '0')),
-                            ),
-                        ],
-                        onChanged: (minute) {
-                          if (minute == null) return;
-                          setState(
-                            () => _time = TimeOfDay(
-                              hour: _time!.hour,
-                              minute: minute,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'حذف ساعت',
-                      onPressed: () => setState(() {
-                        _time = null;
-                        _duration = null;
+                  Text(
+                    widget.dueOnly ? 'تغییر تاریخ' : 'تاریخ و ساعت',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  if (!widget.dueOnly) ...[
+                    SegmentedButton<_Target>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _Target.due,
+                          icon: Icon(Icons.event),
+                          label: Text('تاریخ انجام'),
+                        ),
+                        ButtonSegment(
+                          value: _Target.deadline,
+                          icon: Icon(Icons.hourglass_bottom),
+                          label: Text('مهلت'),
+                        ),
+                      ],
+                      selected: {_target},
+                      onSelectionChanged: (s) => setState(() {
+                        _target = s.single;
+                        _month = null;
                       }),
-                      icon: const Icon(Icons.close, size: 18),
                     ),
+                    const SizedBox(height: 12),
+                  ],
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (label, day) in quick)
+                        ChoiceChip(
+                          label: Text(label),
+                          tooltip: formatDate(
+                            day,
+                            settings,
+                            today: _today,
+                            withWeekday: true,
+                          ),
+                          selected: _selected == day,
+                          onSelected: (_) => _select(day),
+                        ),
+                      if (!widget.dayOnly)
+                        ChoiceChip(
+                          label: Text(
+                            _target == _Target.due ? 'بدون تاریخ' : 'بدون مهلت',
+                          ),
+                          selected: _selected == null,
+                          onSelected: (_) => _select(null),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _MonthGrid(
+                    settings: settings,
+                    month: _month ?? _monthOf(_selected ?? _today, settings),
+                    today: _today,
+                    selected: _selected,
+                    onSelect: _select,
+                    onShift: (by) => _shiftMonth(by, settings),
+                  ),
+                  if (!widget.dayOnly &&
+                      _target == _Target.due &&
+                      _day != null) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Text('ساعت انجام', style: theme.textTheme.bodyMedium),
+                        if (_time == null)
+                          TextButton.icon(
+                            onPressed: _enableTime,
+                            icon: const Icon(Icons.schedule_outlined),
+                            label: const Text('افزودن ساعت'),
+                          )
+                        else ...[
+                          DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: _time!.hour,
+                              menuMaxHeight: 320,
+                              items: [
+                                for (var hour = 0; hour < 24; hour++)
+                                  DropdownMenuItem<int>(
+                                    value: hour,
+                                    child: Text(
+                                      hour.toString().padLeft(2, '0'),
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (hour) {
+                                if (hour == null) return;
+                                setState(
+                                  () => _time = TimeOfDay(
+                                    hour: hour,
+                                    minute: _time!.minute,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(':'),
+                          ),
+                          DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: _time!.minute,
+                              menuMaxHeight: 320,
+                              items: [
+                                for (var minute = 0; minute < 60; minute++)
+                                  DropdownMenuItem<int>(
+                                    value: minute,
+                                    child: Text(
+                                      minute.toString().padLeft(2, '0'),
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (minute) {
+                                if (minute == null) return;
+                                setState(
+                                  () => _time = TimeOfDay(
+                                    hour: _time!.hour,
+                                    minute: minute,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'حذف ساعت',
+                            onPressed: () => setState(() {
+                              _time = null;
+                              _duration = null;
+                            }),
+                            icon: const Icon(Icons.close, size: 18),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (_time != null && !widget.dueOnly)
+                      DropdownButtonFormField<int?>(
+                        initialValue: _duration,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'مدت'),
+                        items: [
+                          const DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text('بدون مدت'),
+                          ),
+                          for (final minutes in durationChoices)
+                            DropdownMenuItem<int?>(
+                              value: minutes,
+                              child: Text(formatDuration(minutes)),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => _duration = value),
+                      ),
                   ],
                 ],
               ),
-              if (_time != null && !widget.dueOnly)
-                DropdownButtonFormField<int?>(
-                  initialValue: _duration,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'مدت'),
-                  items: [
-                    const DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text('بدون مدت'),
-                    ),
-                    for (final minutes in durationChoices)
-                      DropdownMenuItem<int?>(
-                        value: minutes,
-                        child: Text(formatDuration(minutes)),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _duration = value),
-                ),
-            ],
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('لغو'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: _confirm, child: const Text('تأیید')),
-              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Spacer(),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('لغو'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: _confirm, child: const Text('تأیید')),
+            ],
+          ),
+        ],
       ),
     );
   }

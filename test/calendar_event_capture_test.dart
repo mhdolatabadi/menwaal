@@ -149,7 +149,7 @@ void main() {
   }
 
   testWidgets(
-    'inline creation keeps calendar visible and accepts Persian times',
+    'inline creation keeps calendar visible and accepts compact clock input',
     (tester) async {
       final api = FakeCalendarEventsApi();
       await pumpCalendar(tester, api);
@@ -163,22 +163,21 @@ void main() {
         find.byKey(const ValueKey('event-title')),
         'جلسه تازه',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey('event-start')),
-        '۰۹:۳۰',
-      );
-      await tester.enterText(find.byKey(const ValueKey('event-end')), '۱۰:۳۰');
+      await tester.enterText(find.byKey(const ValueKey('event-start')), '۱۶۳۰');
+      await tester.enterText(find.byKey(const ValueKey('event-end')), '1800');
       await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
       await tester.pumpAndSettle();
       expect(api.rows, hasLength(1));
       expect(
         DateTime.parse(api.rows.single['start_at'] as String).toLocal().hour,
-        9,
+        16,
       );
       expect(
         DateTime.parse(api.rows.single['start_at'] as String).toLocal().minute,
         30,
       );
+      final end = DateTime.parse(api.rows.single['end_at'] as String).toLocal();
+      expect((end.hour, end.minute), (18, 0));
       expect(find.byType(CalendarEventComposer), findsNothing);
       expect(find.text('کار مستقل'), findsOneWidget);
       expect(

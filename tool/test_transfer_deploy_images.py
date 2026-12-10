@@ -43,7 +43,7 @@ elif args[:2] == ['image', 'save']:
             'TRANSFER_TEST_LOG': str(self.log), 'DEPLOY_HOST': 'test.invalid',
             'DEPLOY_USER': 'deploy', 'DEPLOY_SHA': 'a' * 40,
             'DEPLOY_IDENTITY_FILE': '/key with spaces', 'DEPLOY_PORT': '2222',
-            'FARASH_IMAGE_REPO': 'ghcr.io/example/menval',
+            'FARASH_IMAGE_REPO': 'ghcr.io/example/menval', 'GITHUB_REPOSITORY': '',
         }
 
     def run_transfer(self, **env):
@@ -71,6 +71,20 @@ elif args[:2] == ['image', 'save']:
             self.assertIn('2222', args)
         self.assertIn('pipefail', ssh[-1][-1])
         self.assertIn('docker image load', ssh[-1][-1])
+
+    def test_renamed_repository_transfers_using_existing_server_aliases(self):
+        result = self.run_transfer(GITHUB_REPOSITORY='Example/Menwaal')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        sha = self.env['DEPLOY_SHA']
+        aliases = []
+        calls = self.calls()
+        for service in ['api', 'web']:
+            published = f'ghcr.io/example/menwaal/{service}:{sha}'
+            alias = f'ghcr.io/example/menval/{service}:{sha}'
+            aliases.append(alias)
+            self.assertIn(['docker', ['pull', '--platform', 'linux/amd64', published]], calls)
+            self.assertIn(['docker', ['image', 'tag', published, alias]], calls)
+        self.assertIn(['docker', ['image', 'save', *aliases]], calls)
 
     def test_failed_second_pull_never_transfers_partial_pair(self):
         self.assertNotEqual(self.run_transfer(FAIL_PULL='/web:').returncode, 0)

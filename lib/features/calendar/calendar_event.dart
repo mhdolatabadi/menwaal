@@ -13,6 +13,7 @@ class CalendarEvent {
     this.repeatWeekdays = 0,
     this.seriesStart,
     this.seriesEnd,
+    this.readOnly = false,
   });
 
   factory CalendarEvent.fromJson(Map<String, dynamic> json) => CalendarEvent(
@@ -28,10 +29,31 @@ class CalendarEvent {
     seriesEnd: DateTime.tryParse(json['series_end_at'] as String? ?? ''),
   );
 
+  /// A timed event pushed by a calendar bridge (`/api/v1/calendar-feeds`).
+  /// Returns null for all-day entries, which the time grid does not show.
+  static CalendarEvent? fromFeedJson(Map<String, dynamic> json) {
+    final start = DateTime.tryParse(json['start_at'] as String? ?? '');
+    final end = DateTime.tryParse(json['end_at'] as String? ?? '');
+    if (json['all_day'] == true || start == null || end == null) return null;
+    final title = (json['title'] as String? ?? '').trim();
+    return CalendarEvent(
+      id: 'feed-${json['id']}',
+      title: title.isEmpty ? 'مشغول' : title,
+      start: start,
+      end: end,
+      timeZone: 'UTC',
+      version: 0,
+      readOnly: true,
+    );
+  }
+
   final String id, title, timeZone;
   final DateTime start, end;
   final int version, repeatWeekdays;
   final DateTime? repeatUntil, seriesStart, seriesEnd;
+
+  /// Events from a connected calendar cannot be edited in Menval.
+  final bool readOnly;
 
   DateTime get editorStart => (seriesStart ?? start).toLocal();
   DateTime get editorEnd => (seriesEnd ?? end).toLocal();

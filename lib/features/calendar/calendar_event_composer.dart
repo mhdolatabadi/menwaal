@@ -94,7 +94,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       final c = m[0]!.codeUnitAt(0);
       return '${c >= 0x6f0 ? c - 0x6f0 : c - 0x660}';
     });
-    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(normalized);
+    final match = RegExp(r'^(\d{1,2}):?(\d{2})$').firstMatch(normalized);
     if (match == null) return null;
     final h = int.parse(match[1]!), m = int.parse(match[2]!);
     if (allowMidnight && h == 24 && m == 0) return 1440;
@@ -112,7 +112,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       setState(
         () => _validation = _title.text.trim().isEmpty
             ? 'عنوان رویداد را بنویسید.'
-            : 'زمان را به صورت ۰۹:۳۰ وارد کنید؛ پایان باید بعد از شروع باشد.',
+            : 'زمان را مثل ۰۹۳۰ یا ۰۹:۳۰ وارد کنید. پایان باید بعد از شروع باشد.',
       );
       return;
     }
@@ -177,6 +177,46 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       attempt: _attempt,
     );
     if (mounted && saved != null) widget.onSaved();
+  }
+
+  late final _googleSyncEnabled =
+      widget.existing == null || widget.existing!.repeatUntil != null
+      ? Future.value(false)
+      : widget.controller.googleSyncEnabled();
+
+  Future<void> _syncGoogle(CalendarEvent event) async {
+    if (_title.text.trim() != event.title ||
+        _start.text != _clock(event.editorStart, 540) ||
+        _end.text != _clock(event.editorEnd, 600) ||
+        _day != dayOf(event.editorStart) ||
+        _weekly) {
+      setState(() => _validation = 'اول تغییرهای رویداد را ذخیره کنید.');
+      return;
+    }
+    final result = await widget.controller.syncGoogleEvent(event, (
+      calendars,
+    ) async {
+      if (!mounted) return null;
+      return showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('همگام‌سازی رویداد با Google'),
+          children: [
+            for (final (id, name) in calendars)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, id),
+                child: Text(name),
+              ),
+          ],
+        ),
+      );
+    });
+    if (!mounted) return;
+    if (result == null) {
+      widget.onSaved();
+    } else if (result.isNotEmpty) {
+      setState(() => _validation = result);
+    }
   }
 
   @override
@@ -244,7 +284,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     key: const ValueKey('event-start'),
                     controller: _start,
                     enabled: !busy,
-                    keyboardType: TextInputType.datetime,
+                    keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
                     decoration: const InputDecoration(
                       labelText: 'شروع',
@@ -258,7 +298,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     key: const ValueKey('event-end'),
                     controller: _end,
                     enabled: !busy,
-                    keyboardType: TextInputType.datetime,
+                    keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
                     decoration: const InputDecoration(
                       labelText: 'پایان',
@@ -295,6 +335,20 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     : (value) => setState(() => _weekly = value),
               ),
             ),
+            if (widget.existing case final event?)
+              FutureBuilder<bool>(
+                future: _googleSyncEnabled,
+                builder: (context, snapshot) => snapshot.data != true
+                    ? const SizedBox.shrink()
+                    : Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: busy ? null : () => _syncGoogle(event),
+                          icon: const Icon(Icons.sync),
+                          label: const Text('همگام‌سازی با Google'),
+                        ),
+                      ),
+              ),
             if (_weekly) ...[
               Wrap(
                 spacing: 6,

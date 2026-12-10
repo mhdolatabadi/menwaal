@@ -21,9 +21,12 @@ func (g *Google) client() *http.Client {
 	}
 	return &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
-func (g *Google) AuthorizeURL(state, challenge string, consent bool) string {
+func (g *Google) AuthorizeURL(state, challenge string, consent, writeAccess bool) string {
 	q := url.Values{"client_id": {g.Config.ClientID}, "redirect_uri": {g.Config.CallbackURL}, "response_type": {"code"}, "scope": {ListScope + " " + EventsScope}, "access_type": {"offline"}, "state": {state}, "code_challenge": {challenge}, "code_challenge_method": {"S256"}}
-	if consent {
+	if writeAccess {
+		q.Set("scope", ListScope+" "+EventsWriteScope)
+	}
+	if consent || writeAccess {
 		q.Set("prompt", "consent")
 	}
 	return "https://accounts.google.com/o/oauth2/v2/auth?" + q.Encode()
@@ -99,10 +102,19 @@ func hasScopes(scope string) bool {
 	var a, b bool
 	for _, s := range strings.Fields(scope) {
 		a = a || s == ListScope
-		b = b || s == EventsScope
+		b = b || s == EventsScope || s == EventsWriteScope
 	}
 	return a && b
 }
+func hasWriteScope(scope string) bool {
+	for _, granted := range strings.Fields(scope) {
+		if granted == EventsWriteScope {
+			return true
+		}
+	}
+	return false
+}
+
 func (g *Google) Exchange(ctx context.Context, code, verifier string) (Token, error) {
 	return g.token(ctx, url.Values{"grant_type": {"authorization_code"}, "code": {code}, "code_verifier": {verifier}, "redirect_uri": {g.Config.CallbackURL}}, Token{})
 }

@@ -408,15 +408,19 @@ class _SectionAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressDepth(
-      shadows: true,
-      child: IconButton(
-        tooltip: tooltip,
-        iconSize: 18,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        padding: EdgeInsets.zero,
-        icon: Icon(icon),
-        onPressed: onPressed,
+    return SoftTile(
+      radius: 12,
+      depth: 2,
+      padding: EdgeInsets.zero,
+      child: PressDepth(
+        child: IconButton(
+          tooltip: tooltip,
+          iconSize: 18,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          icon: Icon(icon),
+          onPressed: onPressed,
+        ),
       ),
     );
   }
@@ -583,8 +587,8 @@ class _SectionTitle extends StatelessWidget {
         Space.xs,
         Space.xs,
       ),
-      child: SizedBox(
-        height: 32,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: actions.isEmpty ? 32 : 48),
         child: Row(
           children: [
             Expanded(
@@ -593,7 +597,10 @@ class _SectionTitle extends StatelessWidget {
                 child: _foldable(context, theme),
               ),
             ),
-            ...actions,
+            for (final (index, action) in actions.indexed) ...[
+              SizedBox(width: index == 0 ? Space.sm : Space.xs),
+              action,
+            ],
           ],
         ),
       ),

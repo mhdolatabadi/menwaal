@@ -138,10 +138,9 @@ class _DueTasksViewState extends State<DueTasksView> {
     if (mounted) await _load();
   }
 
-  Widget _withEditor(Widget list, double width) {
+  Widget _withEditor(Widget list) {
     final task = _editingTask;
     final controller = _editorController;
-    final detailWidth = width < 1000 ? 232.0 : 288.0;
     if (task == null || controller == null) return list;
     final editor = TaskDetailEditor(
       key: _editorKey,
@@ -152,16 +151,12 @@ class _DueTasksViewState extends State<DueTasksView> {
       tracker: TrackerScope.of(context),
       onResult: _editorResult,
     );
-    if (width < 760) return editor;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: list),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 24),
-          child: SizedBox(width: detailWidth, child: editor),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: editor,
+      ),
     );
   }
 
@@ -311,13 +306,6 @@ class _DueTasksViewState extends State<DueTasksView> {
     await widget.api.closeTask(token, task.id);
     if (!mounted) return;
     setState(() => _tasks = [..._tasks]..removeWhere((t) => t.id == task.id));
-    _snack(
-      '«${task.title}» انجام شد.',
-      undo: () => _run((token) async {
-        await widget.api.reopenTask(token, task.id);
-        await _load();
-      }),
-    );
   });
 
   /// Moves every late task to today, keeping each one's other fields;
@@ -708,10 +696,7 @@ class _DueTasksViewState extends State<DueTasksView> {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final totalWidth = constraints.maxWidth;
-        final width = totalWidth >= 760 && _editingTask != null
-            ? totalWidth - (totalWidth < 1000 ? 232 : 288) - 24
-            : totalWidth;
+        final width = constraints.maxWidth;
         // All task lists use a readable measure, including Today.
         final inset = width > _maxListWidth ? (width - _maxListWidth) / 2 : 0.0;
         final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
@@ -793,7 +778,7 @@ class _DueTasksViewState extends State<DueTasksView> {
         if (label != null ||
             widget.view != DueView.today ||
             !widget.showQuickCapture) {
-          return _withEditor(list, totalWidth);
+          return _withEditor(list);
         }
         return _withEditor(
           ColoredBox(
@@ -818,7 +803,6 @@ class _DueTasksViewState extends State<DueTasksView> {
               ],
             ),
           ),
-          totalWidth,
         );
       },
     );

@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:menwaal/app/app_theme.dart';
+import 'package:menwaal/app/palette.dart';
+import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/core/api/api_client.dart';
 import 'package:menwaal/core/calendar/time_zone.dart';
 import 'package:menwaal/features/calendar/calendar_events_controller.dart';
@@ -39,7 +42,11 @@ class _WorkspaceApi extends FakeTasksApi
     String path, {
     Map<String, Object?>? body,
   }) async {
-    if (method == 'GET') return {'events': events};
+    if (method == 'GET') {
+      return {
+        'events': path.startsWith('/api/v1/calendar-feeds') ? [] : events,
+      };
+    }
     final event = <String, dynamic>{
       ...body!,
       'id': 'event-${events.length + 1}',
@@ -101,6 +108,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     FakeTasksApi? tasksApi,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -110,6 +118,7 @@ void main() {
     projects = ProjectsController(api: api, token: () => 'token');
     await tester.pumpWidget(
       MaterialApp(
+        theme: theme,
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: HomeScreen(
@@ -147,6 +156,31 @@ void main() {
     expect(find.byType(Drawer), findsOneWidget);
   }
 
+  testWidgets('mobile navigation stays above a shrinking visible area', (
+    tester,
+  ) async {
+    const size = Size(390, 844);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    await pumpHome(tester, size: size);
+    final nav = find.byKey(const ValueKey('approved-nav-0'));
+    final fab = find.byKey(const ValueKey('menval-create-fab'));
+    final normalBottom = tester.getRect(nav).bottom;
+    expect(normalBottom, lessThan(size.height - 24));
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    tester.view.padding = const FakeViewPadding();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(nav).bottom, lessThan(size.height - 280));
+    expect(tester.getRect(fab).bottom, lessThan(tester.getRect(nav).top));
+    expect(nav.hitTestable(), findsOneWidget);
+
+    tester.view.viewInsets = const FakeViewPadding();
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(nav).bottom, normalBottom);
+  });
+
   testWidgets('narrow RTL drawer owns selection ink per row after scroll', (
     tester,
   ) async {
@@ -162,6 +196,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'section actions have separate full-size raised faces in dark pomegranate',
+    (tester) async {
+      await pumpHome(
+        tester,
+        size: const Size(320, 700),
+        theme: MenvalTheme.dark(MenvalPalette.pomegranate),
+      );
+      await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
+      await tester.pumpAndSettle();
+      final add = find.byTooltip('پروژهٔ تازه');
+      final archived = find.byTooltip('پروژه‌های بایگانی‌شده');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      for (final action in [add, archived]) {
+        final tile = find.ancestor(of: action, matching: find.byType(SoftTile));
+        expect(tester.getSize(tile), const Size(48, 48));
+      }
+      expect(
+        tester.getRect(add).inflate(2).overlaps(tester.getRect(archived)),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('the account button is named by its tooltip, not the initial', (
     tester,

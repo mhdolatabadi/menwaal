@@ -474,7 +474,7 @@ void main() {
     expect(find.text('Late'), findsOneWidget);
   });
 
-  testWidgets('checking a task off in today completes it with undo', (
+  testWidgets('checking a task off in Today completes it silently', (
     tester,
   ) async {
     api.seed('work', 'Now', dates: on(0));
@@ -484,9 +484,7 @@ void main() {
     expect(find.text('Now'), findsNothing);
     expect(api.byTitle('Now').isCompleted, isTrue);
     expect(find.text('کاری برای امروز نمانده.'), findsOneWidget);
-    await tester.tap(find.text('برگرداندن'));
-    await tester.pumpAndSettle();
-    expect(find.text('Now'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('upcoming lists the next two weeks by day under a week strip', (

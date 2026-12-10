@@ -3,6 +3,7 @@ import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 
 class FakeCalendarEventsApi implements CalendarEventsApi {
   final rows = <Map<String, dynamic>>[];
+  final feedRows = <Map<String, dynamic>>[];
   final requests = <String, Map<String, dynamic>>{};
   final calls = <(String, String, Map<String, Object?>?)>[];
   Object? failNext;
@@ -16,6 +17,10 @@ class FakeCalendarEventsApi implements CalendarEventsApi {
     String path, {
     Map<String, Object?>? body,
   }) async {
+    // Connected-calendar feed events are covered by their own tests.
+    if (path.startsWith('/api/v1/calendar-feeds/events')) {
+      return {'events': feedRows};
+    }
     calls.add((method, path, body));
     if (failNext case final failure?) {
       failNext = null;

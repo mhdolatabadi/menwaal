@@ -149,6 +149,10 @@ void main() {
     expect(api.calls.last.$3, {'value': 1.0, 'skip': false});
     final habit = controller.all[1];
     expect(habit.entries[epochDay(now)]?.value, 1);
+    final inset = find.byKey(ValueKey('habit-today-inset-${habit.id}'));
+    final raised = find.byKey(ValueKey('habit-today-raised-${habit.id}'));
+    expect(inset, findsOneWidget);
+    expect(raised, findsNothing);
 
     // done → not done → skipped → unknown.
     for (final expected in ['انجام نشد', 'رد شد', 'در بازهٔ انجام‌شده']) {
@@ -156,6 +160,11 @@ void main() {
         find.bySemanticsLabel(RegExp('^مطالعهٔ ۳۰ دقیقه، امروز')),
       );
       await tester.pumpAndSettle();
+      if (expected == 'انجام نشد') {
+        expect(raised, findsOneWidget);
+        expect(inset, findsNothing);
+      }
+
       expect(
         find.bySemanticsLabel('مطالعهٔ ۳۰ دقیقه، امروز: $expected'),
         findsOneWidget,
@@ -214,6 +223,12 @@ void main() {
       ValueKey('${controller.all.first.id}-${dayKey(today)}'),
     );
     final todayBounds = tester.getRect(todayCell);
+    expect(todayBounds.size, const Size(48, 48));
+    final nextToday = find.byKey(
+      ValueKey('${controller.all[1].id}-${dayKey(today)}'),
+    );
+    expect(tester.getRect(nextToday).top - todayBounds.bottom, 4);
+    expect(find.widgetWithText(TextButton, 'امروز'), findsNothing);
     final history = find.byKey(
       ValueKey('habit-history-${controller.all.first.id}'),
     );

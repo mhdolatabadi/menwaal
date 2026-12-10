@@ -189,7 +189,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('نوشتن گزارش'), findsNothing);
       expect(api.byTitle('نوشتن گزارش').isCompleted, isTrue);
-      expect(find.text('«نوشتن گزارش» انجام شد.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('with reduced motion the row goes at once', (tester) async {

@@ -8,6 +8,7 @@ import 'package:menwaal/features/calendar/calendar_event.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
 import 'package:menwaal/app/press_depth.dart';
 import 'package:menwaal/app/soft.dart';
 
@@ -316,28 +317,26 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
 
   void _openAllDay(DateTime day, List<Task> tasks) {
     widget.onSelectDay(day);
-    showModalBottomSheet<void>(
+    showSafeBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: Text(
-                formatDate(day, CalendarScope.of(context), withWeekday: true),
-              ),
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            title: Text(
+              formatDate(day, CalendarScope.of(context), withWeekday: true),
             ),
-            for (final task in tasks)
-              ListTile(
-                title: Text(task.title),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  widget.onOpenTask(task);
-                },
-              ),
-          ],
-        ),
+          ),
+          for (final task in tasks)
+            ListTile(
+              title: Text(task.title),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                widget.onOpenTask(task);
+              },
+            ),
+        ],
       ),
     );
   }
@@ -414,13 +413,18 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         block.event == null && block.task?.durationMinutes == null
         ? startTime
         : '$startTime–${clock(block.endMinute)}';
+    final external = block.event?.readOnly == true;
     final color = block.task?.isCompleted == true
         ? scheme.surfaceContainerHighest
         : block.task?.priority == TaskPriority.p1
         ? scheme.errorContainer
+        : external
+        ? scheme.secondaryContainer
         : scheme.primaryContainer;
     final textColor = block.task?.priority == TaskPriority.p1
         ? scheme.onErrorContainer
+        : external
+        ? scheme.onSecondaryContainer
         : scheme.onPrimaryContainer;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final offset = block.dayIndex * dayWidth + block.column * laneWidth + gap;
@@ -432,7 +436,11 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       height: height,
       child: Semantics(
         label:
-            '${block.event != null ? 'رویداد ' : ''}${block.title}، $displayTime',
+            '${external
+                ? 'رویداد تقویم متصل '
+                : block.event != null
+                ? 'رویداد '
+                : ''}${block.title}، $displayTime',
         button: true,
         child: PressDepth(
           child: Material(

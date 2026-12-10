@@ -20,13 +20,72 @@ class DelayedEventsApi implements CalendarEventsApi {
     String path, {
     Map<String, Object?>? body,
   }) {
+    if (path.startsWith('/api/v1/calendar-feeds/events')) {
+      return Future.value({'events': []});
+    }
     final reply = Completer<Map<String, dynamic>>();
     replies.add(reply);
     return reply.future;
   }
 }
 
+class GoogleSyncEventsApi extends FakeCalendarEventsApi {
+  Map<String, Object?>? sync;
+  @override
+  Future<Map<String, dynamic>> eventRequest(
+    String token,
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
+    const base = '/api/v1/calendar-connections';
+    return switch (path) {
+      base => {
+        'write_consent_enabled': true,
+        'connections': [
+          {'id': 'connection'},
+        ],
+      },
+      '$base/connection/calendars' => {
+        'calendars': [
+          {'id': 'picked', 'title': 'کار', 'selected': true},
+          {'id': 'excluded', 'title': 'خانه', 'selected': false},
+        ],
+      },
+      '$base/connection/sync-event' => {'synced': (sync = body) != null},
+      _ => super.eventRequest(token, method, path, body: body),
+    };
+  }
+}
+
 void main() {
+  test(
+    'sync submits a saved event only after an explicit calendar choice',
+    () async {
+      final api = GoogleSyncEventsApi();
+      final controller = CalendarEventsController(
+        api: api,
+        token: () => 'alice',
+      );
+      addTearDown(controller.dispose);
+      final event = (await controller.save(
+        draft('جلسه'),
+        attempt: CalendarEventCreateAttempt(),
+      ))!;
+      expect(await controller.googleSyncEnabled(), isTrue);
+      await controller.syncGoogleEvent(event, (_) async => null);
+      expect(api.sync, isNull);
+      expect(
+        await controller.syncGoogleEvent(event, (choices) async {
+          expect(choices, [('picked', 'کار')]);
+          return choices.single.$1;
+        }),
+        isNull,
+      );
+      expect(api.sync, {'event_id': event.id, 'calendar_id': 'picked'});
+    },
+  );
+
   test(
     'lost create response reuses intent and reconciles the edited draft',
     () async {

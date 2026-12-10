@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
 import 'package:menwaal/app/motion.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
 import 'package:menwaal/features/projects/data/project.dart';
@@ -13,10 +14,9 @@ Future<void> showProjectEditor(
   Project? parent,
   ValueChanged<Project>? onCreated,
 }) {
-  return showModalBottomSheet<void>(
+  return showSafeBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    useSafeArea: true,
     builder: (context) => _ProjectEditor(
       controller: controller,
       project: project,
@@ -115,11 +115,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
     final theme = Theme.of(context);
     final isNew = widget.project == null;
     return Padding(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
-      ),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(

@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    // Existing app ID and namespace are kept to preserve installed users during the rebrand.
+    // This application ID installs alongside the legacy Android app.
     namespace = "ir.mhdolatabadi.menwaal"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

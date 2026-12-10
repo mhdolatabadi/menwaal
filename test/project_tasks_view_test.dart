@@ -224,17 +224,21 @@ void main() {
     expect(api.byTitle('Urgent').priority, TaskPriority.p1);
   });
 
-  testWidgets('completing offers undo', (tester) async {
+  testWidgets('completion is silent and tasks can still be reopened', (
+    tester,
+  ) async {
     api.seed('p1', 'A');
     await pumpView(tester);
 
     await tester.tap(find.bySemanticsLabel('انجام «A»'));
     await tester.pumpAndSettle();
 
-    expect(find.text('«A» انجام شد.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(api.byTitle('A').isCompleted, isTrue);
 
-    await tester.tap(find.text('برگرداندن'));
+    await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('برگرداندن «A»'));
     await tester.pumpAndSettle();
 
     expect(api.byTitle('A').isCompleted, isFalse);

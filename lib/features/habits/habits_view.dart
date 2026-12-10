@@ -126,10 +126,20 @@ class _HabitsViewState extends State<HabitsView> {
           builder: (context, constraints) {
             final width = min(constraints.maxWidth, _maxWidth);
             final inset = (constraints.maxWidth - width) / 2;
+            final compact = width < 600;
+            final gutter = compact ? 12.0 : 16.0;
+            final wellPadding = compact ? 6.0 : 8.0;
+            final rowGap = compact ? 2.0 : 4.0;
             final scaler = MediaQuery.textScalerOf(context);
-            final rowHeight = max(_rowHeight, scaler.scale(14) * 2 + 12);
-            final headerHeight = max(52.0, scaler.scale(12) * 3.2 + 8);
-            final nameWidth = width >= 700 ? 140.0 : 112.0;
+            final rowHeight = max(
+              compact ? habitCellWidth : _rowHeight,
+              scaler.scale(14) * 2 + 12,
+            );
+            final headerHeight = max(
+              compact ? 42.0 : 52.0,
+              scaler.scale(12) * (compact ? 2.8 : 3.2) + (compact ? 6 : 8),
+            );
+            final nameWidth = width >= 700 ? 140.0 : (compact ? 104.0 : 112.0);
             // Recent dated history stays available at every screen width.
             // Scroll to older days without adding range controls to the page.
             const columns = 30;
@@ -153,7 +163,7 @@ class _HabitsViewState extends State<HabitsView> {
                   ),
                 if (widget.embedded && habits.isEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: inset + 16),
+                    padding: EdgeInsets.symmetric(horizontal: inset + gutter),
                     sliver: SliverToBoxAdapter(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
@@ -163,14 +173,24 @@ class _HabitsViewState extends State<HabitsView> {
                   ),
                 if (habits.isNotEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset + 16, 0, inset + 16, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      inset + gutter,
+                      0,
+                      inset + gutter,
+                      compact ? 6 : 12,
+                    ),
                     sliver: SliverToBoxAdapter(
                       child: _HistoryNavigation(
                         controller: _historyController('header'),
                         today: _c.today,
                         columns: columns,
                         viewportWidth:
-                            width - 48 - nameWidth - _streakWidth - cellWidth,
+                            width -
+                            2 * (gutter + wellPadding) -
+                            nameWidth -
+                            _streakWidth -
+                            cellWidth,
+                        compact: compact,
                         settings: CalendarScope.of(context),
                         action: widget.embedded
                             ? _FilterMenu(controller: _c)
@@ -214,7 +234,12 @@ class _HabitsViewState extends State<HabitsView> {
                   )
                 else
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset + 16, 0, inset + 16, 96),
+                    padding: EdgeInsets.fromLTRB(
+                      inset + gutter,
+                      0,
+                      inset + gutter,
+                      96,
+                    ),
                     sliver: DecoratedSliver(
                       key: const ValueKey('habit-history-well'),
                       decoration: _HabitWellDecoration(
@@ -222,7 +247,7 @@ class _HabitsViewState extends State<HabitsView> {
                         palette: MenvalPaletteColors.of(context),
                       ),
                       sliver: SliverPadding(
-                        padding: const EdgeInsets.all(8),
+                        padding: EdgeInsets.all(wellPadding),
                         sliver: SliverMainAxisGroup(
                           slivers: [
                             SliverPersistentHeader(
@@ -270,16 +295,13 @@ class _HabitsViewState extends State<HabitsView> {
                                   ),
                                 );
                                 final pressed = Padding(
-                                  padding: const EdgeInsetsDirectional.fromSTEB(
-                                    0,
-                                    4,
-                                    0,
-                                    4,
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: rowGap,
                                   ),
                                   child: SoftTile(
                                     padding: EdgeInsets.zero,
                                     radius: 12,
-                                    depth: 2,
+                                    depth: compact ? 1.5 : 2,
                                     child: row,
                                   ),
                                 );
@@ -378,12 +400,14 @@ class _HistoryNavigation extends StatelessWidget {
     required this.columns,
     required this.viewportWidth,
     required this.settings,
+    required this.compact,
     this.action,
   });
 
   final ScrollController controller;
   final int today, columns;
   final double viewportWidth;
+  final bool compact;
   final CalendarSettings settings;
   final Widget? action;
 
@@ -427,7 +451,7 @@ class _HistoryNavigation extends StatelessWidget {
           SoftTile(
             padding: EdgeInsets.zero,
             radius: 12,
-            depth: 3,
+            depth: compact ? 1.5 : 3,
             child: MenvalIconButton(
               tooltip: 'روزهای جدیدتر',
               icon: Icons.chevron_right,
@@ -450,14 +474,15 @@ class _HistoryNavigation extends StatelessWidget {
           SoftTile(
             padding: EdgeInsets.zero,
             radius: 12,
-            depth: 3,
+            depth: compact ? 1.5 : 3,
             child: MenvalIconButton(
               tooltip: 'روزهای قدیمی‌تر',
               icon: Icons.chevron_left,
               onPressed: () => _move(1),
             ),
           ),
-          TextButton(onPressed: () => _move(0), child: const Text('امروز')),
+          if (!compact || offset > 0)
+            TextButton(onPressed: () => _move(0), child: const Text('امروز')),
         ],
       );
       return Row(
@@ -793,13 +818,21 @@ class HabitRow extends StatelessWidget {
                 ),
               ),
 
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
+              if (stats.counts(stats.today))
+                SoftWell(
+                  key: ValueKey('habit-today-inset-${habit.id}'),
+                  radius: 12,
+                  padding: EdgeInsets.zero,
+                  child: check(0),
+                )
+              else
+                SoftTile(
+                  key: ValueKey('habit-today-raised-${habit.id}'),
+                  radius: 12,
+                  depth: 2,
+                  padding: EdgeInsets.zero,
+                  child: check(0),
                 ),
-                child: check(0),
-              ),
               Expanded(
                 child: ListView.builder(
                   key: ValueKey('habit-history-${habit.id}'),
