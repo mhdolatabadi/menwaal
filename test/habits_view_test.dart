@@ -252,9 +252,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('history controls move dated columns and return to today', (
-    tester,
-  ) async {
+  testWidgets('scrolling updates the visible history period', (tester) async {
     final api = seeded();
     final controller = await pump(tester, api, size: const Size(320, 700));
     final history = find.byKey(
@@ -264,9 +262,9 @@ void main() {
     final originalPeriod = tester
         .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
         .data;
-    await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
+    await tester.drag(history, const Offset(160, 0));
     await tester.pumpAndSettle();
-    expect(scroll().offset, closeTo(7 * habitCellWidth, .1));
+    expect(scroll().offset, greaterThan(0));
     expect(
       tester
           .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
@@ -274,14 +272,11 @@ void main() {
       isNot(originalPeriod),
     );
     final before = api.calls.length;
-    await tester.tap(find.byTooltip('روزهای جدیدتر'));
+    await tester.drag(history, const Offset(-1000, 0));
     await tester.pumpAndSettle();
     expect(scroll().offset, 0);
-    await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'امروز'));
-    await tester.pumpAndSettle();
-    expect(scroll().offset, 0);
+    expect(find.byTooltip('روزهای جدیدتر'), findsNothing);
+    expect(find.byTooltip('روزهای قدیمی‌تر'), findsNothing);
     expect(api.calls.length, before);
     expect(tester.takeException(), isNull);
   });
