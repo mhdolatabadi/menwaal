@@ -7,13 +7,10 @@ import 'package:menwaal/core/widgets/hover_reveal.dart';
 import 'package:menwaal/features/labels/application/labels_controller.dart';
 import 'package:menwaal/features/labels/data/label.dart';
 import 'package:menwaal/features/labels/presentation/label_widgets.dart';
-import 'package:menwaal/features/search/filter_editor.dart';
-import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/projects/presentation/project_editor.dart';
 import 'package:menwaal/features/projects/presentation/project_messages.dart';
-import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
 
 /// The navigation list: Inbox, the views across projects, favourites,
 /// the project tree and labels, with the account pinned
@@ -30,15 +27,9 @@ class ProjectSidebar extends StatelessWidget {
     required this.header,
     this.tools,
     this.account,
-    this.selectedView,
-    this.onSelectView,
-    this.viewCounts = const {},
     this.labels,
     this.selectedLabelId,
     this.onSelectLabel,
-    this.filters,
-    this.onSelectFilter,
-    this.onNewFilter,
   });
 
   final ProjectsController controller;
@@ -55,32 +46,17 @@ class ProjectSidebar extends StatelessWidget {
   /// The account row, pinned at the very bottom.
   final Widget? account;
 
-  /// The view across projects that is open, if any.
-  final DueView? selectedView;
-  final ValueChanged<DueView>? onSelectView;
-
-  /// Open-task counts shown beside views, such as today's.
-  final Map<DueView, int> viewCounts;
-
   /// The account's labels, listed under the projects.
   final LabelsController? labels;
   final String? selectedLabelId;
   final ValueChanged<Label>? onSelectLabel;
 
-  /// The account's saved filters, listed above the labels.
-  final FiltersController? filters;
-  final ValueChanged<SavedFilter>? onSelectFilter;
-
-  /// Starts a new filter from the sidebar.
-  final VoidCallback? onNewFilter;
-
   @override
   Widget build(BuildContext context) {
     return _Folding(
       builder: (context, open, toggle) => ListenableBuilder(
-        listenable: Listenable.merge([controller, ?filters]),
+        listenable: controller,
         builder: (context, _) {
-          final inbox = controller.inbox;
           final favorites = controller.favorites;
           final tree = controller.tree;
           final tools = this.tools ?? const <Widget>[];
@@ -101,29 +77,6 @@ class ProjectSidebar extends StatelessWidget {
                           <Widget>[
                                 header,
                                 const SizedBox(height: Space.md),
-                                if (inbox != null)
-                                  _ProjectTile(
-                                    project: inbox,
-                                    icon: Icons.inbox_outlined,
-                                    selected: inbox.id == selectedId,
-                                    onTap: () => onSelect(inbox),
-                                    controller: controller,
-                                  ),
-                                if (onSelectView != null)
-                                  for (final view in DueView.values)
-                                    SidebarRow(
-                                      key: ValueKey('view-${view.name}'),
-                                      selected: view == selectedView,
-                                      child: ListTile(
-                                        selected: view == selectedView,
-                                        leading: Icon(view.icon),
-                                        title: Text(view.title),
-                                        trailing: SidebarCount(
-                                          viewCounts[view],
-                                        ),
-                                        onTap: () => onSelectView!(view),
-                                      ),
-                                    ),
                                 if (controller.error != null &&
                                     controller.projects.isEmpty)
                                   _LoadError(onRetry: controller.load),
@@ -172,47 +125,6 @@ class ProjectSidebar extends StatelessWidget {
                                       onTap: () => onSelect(node.project),
                                       controller: controller,
                                     ),
-                                if (filters case final filters?)
-                                  ...() {
-                                    final saved = filters.filters;
-                                    return <Widget>[
-                                      _SectionTitle(
-                                        'فیلترها',
-                                        open: open('filters'),
-                                        onToggle: () => toggle('filters'),
-                                        actions: [
-                                          if (onNewFilter != null)
-                                            _SectionAction(
-                                              tooltip: 'فیلتر تازه',
-                                              onPressed: onNewFilter!,
-                                            ),
-                                        ],
-                                      ),
-                                      if (open('filters'))
-                                        for (final filter in saved)
-                                          SidebarRow(
-                                            key: ValueKey(
-                                              'filter-${filter.id}',
-                                            ),
-                                            selected: false,
-                                            child: ListTile(
-                                              leading: Icon(
-                                                Icons.filter_alt_outlined,
-                                                color: filterSwatch(
-                                                  filter.color,
-                                                ),
-                                              ),
-                                              title: Text(
-                                                filter.name,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              onTap: () =>
-                                                  onSelectFilter?.call(filter),
-                                            ),
-                                          ),
-                                    ];
-                                  }(),
                                 if (labels case final labels?) ...[
                                   _SectionTitle(
                                     'برچسب‌ها',
@@ -647,7 +559,6 @@ class _ProjectTile extends StatefulWidget {
     required this.onTap,
     required this.controller,
     this.depth = 0,
-    this.icon,
   });
 
   final Project project;
@@ -655,7 +566,6 @@ class _ProjectTile extends StatefulWidget {
   final VoidCallback onTap;
   final ProjectsController controller;
   final int depth;
-  final IconData? icon;
 
   @override
   State<_ProjectTile> createState() => _ProjectTileState();
@@ -669,7 +579,6 @@ class _ProjectTileState extends State<_ProjectTile> {
   VoidCallback get onTap => widget.onTap;
   ProjectsController get controller => widget.controller;
   int get depth => widget.depth;
-  IconData? get icon => widget.icon;
 
   Future<void> _run(BuildContext context, _ProjectAction action) async {
     try {
@@ -734,9 +643,7 @@ class _ProjectTileState extends State<_ProjectTile> {
             selected: selected,
             onTap: onTap,
             onLongPress: () => _menu.currentState?.showButtonMenu(),
-            leading: icon != null
-                ? Icon(icon)
-                : project.isFolder
+            leading: project.isFolder
                 ? Icon(Icons.folder_outlined, size: 18, color: project.swatch)
                 : Icon(Icons.circle, size: 10, color: project.swatch),
             title: Text(

@@ -171,46 +171,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('saved filter persists confirmed query and reloads selection', (
-    tester,
-  ) async {
-    final api = SearchFixture();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SearchWorkspace(
-          api: api,
-          tasks: api,
-          token: () => 'token',
-          projects: () => const [],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'p1');
-    await tester.tap(find.text('ذخیرهٔ فیلتر'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'نام فیلتر'),
-      'مهم‌ها',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'ذخیره'));
-    await tester.pumpAndSettle();
-    expect(api.filters.single['query'], 'p1');
-    expect(api.filters.single['group_by'], 'none');
-    // The saved filter is applied: its name heads the page.
-    expect(find.widgetWithText(AppBar, 'مهم‌ها'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'other');
-    await tester.tap(find.widgetWithText(InputChip, 'مهم‌ها'));
-    await tester.pumpAndSettle();
-    expect(
-      api.requests
-          .lastWhere((r) => r.path == '/api/v1/search')
-          .queryParameters['q'],
-      'p1',
-    );
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'search detail loads sections, children and shared label picker',
     (tester) async {

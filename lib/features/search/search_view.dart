@@ -6,7 +6,6 @@ import 'package:menwaal/core/api/api_client.dart';
 import 'package:menwaal/core/text/persian_digits.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/labels/application/labels_controller.dart';
-import 'package:menwaal/features/search/filter_editor.dart';
 import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/tasks/application/tasks_controller.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
@@ -23,16 +22,9 @@ class SearchWorkspace extends StatefulWidget {
     required this.projects,
     this.sections,
     this.labels,
-    this.filters,
-    this.initialFilter,
   });
   final SearchApi api;
 
-  /// The account's saved filters; the page makes its own when null.
-  final FiltersController? filters;
-
-  /// Opens the page with this filter's query, sort and grouping.
-  final SavedFilter? initialFilter;
   final TasksApi tasks;
   final SectionsApi? sections;
   final LabelsController? labels;
@@ -45,11 +37,8 @@ class SearchWorkspace extends StatefulWidget {
 class _SearchWorkspaceState extends State<SearchWorkspace> {
   final query = TextEditingController();
   List<Task> tasks = [];
-  late final FiltersController filters =
-      widget.filters ?? FiltersController(api: widget.api, token: widget.token);
-  late SavedFilter? applied = widget.initialFilter;
-  late String sort = widget.initialFilter?.sort ?? 'due';
-  late String group = widget.initialFilter?.groupBy ?? 'none';
+  String sort = 'due';
+  String group = 'none';
   bool completed = false, loading = false, busy = false, more = false;
   String? error;
   int generation = 0, nextOffset = 0;
@@ -58,17 +47,12 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
   @override
   void initState() {
     super.initState();
-    query.text = widget.initialFilter?.query ?? '';
-    filters.addListener(_filtersChanged);
-    filters.load();
     search();
   }
 
   @override
   void dispose() {
     generation++;
-    filters.removeListener(_filtersChanged);
-    if (widget.filters == null) filters.dispose();
     query.dispose();
     super.dispose();
   }
@@ -77,23 +61,6 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
     final value = widget.token();
     if (value == null) throw StateError('برای جست‌وجو دوباره وارد شوید.');
     return value;
-  }
-
-  void _filtersChanged() {
-    if (!mounted) return;
-    // Keep the applied filter's name current; drop it once it is deleted.
-    setState(() => applied = filters.byId(applied?.id));
-  }
-
-  /// Runs [filter]'s query with its sort and grouping.
-  void apply(SavedFilter filter) {
-    query.text = filter.query;
-    setState(() {
-      applied = filter;
-      sort = filter.sort;
-      group = filter.groupBy;
-    });
-    search();
   }
 
   Future<void> search({bool next = false}) async {
@@ -204,57 +171,9 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
     }
   }
 
-  List<String> get _projectNames => [
-    for (final p in widget.projects())
-      if (!p.isInbox) p.name,
-  ];
-
-  List<String> get _labelNames => [
-    for (final l in widget.labels?.labels ?? const []) l.name,
-  ];
-
-  /// Saves the current query as a new filter, or edits [filter].
-  Future<void> save([SavedFilter? filter]) async {
-    if (busy) return;
-    final saved = await showFilterEditor(
-      context,
-      controller: filters,
-      filter: filter,
-      initialQuery: query.text.trim(),
-      initialSort: sort,
-      initialGroup: group,
-      projectNames: _projectNames,
-      labelNames: _labelNames,
-    );
-    if (mounted && saved != null) apply(saved);
-  }
-
-  Future<void> remove(SavedFilter filter) async {
-    if (busy) return;
-    if (!await confirmFilterDelete(context, filter) || !mounted) return;
-    setState(() => busy = true);
-    try {
-      await filters.delete(filter);
-    } catch (_) {
-      if (mounted) setState(() => error = 'فیلتر حذف نشد؛ دوباره تلاش کنید.');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(applied?.name ?? 'جست‌وجو و فیلترها'),
-      actions: [
-        if (applied case final filter?)
-          IconButton(
-            tooltip: 'ویرایش فیلتر',
-            onPressed: busy ? null : () => save(filter),
-            icon: const Icon(Icons.edit_outlined),
-          ),
-      ],
-    ),
+    appBar: AppBar(title: const Text('جست‌وجو')),
     body: SafeArea(
       child: Align(
         alignment: Alignment.topCenter,
@@ -273,7 +192,7 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => search(),
                   decoration: InputDecoration(
-                    labelText: 'جست‌وجوی کار یا عبارت فیلتر',
+                    labelText: 'جست‌وجوی کار',
                     hintText: 'مثلاً امروز & p1',
                     counterText: '',
                     prefixIcon: const Icon(Icons.search),
@@ -297,11 +216,6 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
                       onPressed: loading ? null : () => search(),
                       icon: const Icon(Icons.search),
                       label: const Text('جست‌وجو'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : () => save(),
-                      icon: const Icon(Icons.bookmark_add_outlined),
-                      label: const Text('ذخیرهٔ فیلتر'),
                     ),
                     DropdownButton<String>(
                       value: sort,
@@ -357,40 +271,6 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
                     ),
                   ],
                 ),
-                if (filters.error != null) ...[
-                  const Text('فیلترهای ذخیره‌شده دریافت نشدند.'),
-                  TextButton(
-                    onPressed: filters.load,
-                    child: const Text('دریافت دوبارهٔ فیلترها'),
-                  ),
-                ],
-                if (filters.filters.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'فیلترهای من',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final filter in filters.filters)
-                        InputChip(
-                          avatar: Icon(
-                            Icons.filter_alt_outlined,
-                            color: filterSwatch(filter.color),
-                          ),
-                          label: Text(filter.name),
-                          selected: filter.id == applied?.id,
-                          showCheckmark: false,
-                          onPressed: () => apply(filter),
-                          onDeleted: busy ? null : () => remove(filter),
-                          deleteButtonTooltipMessage:
-                              'حذف فیلتر ${filter.name}',
-                        ),
-                    ],
-                  ),
-                ],
                 const SizedBox(height: Space.sm),
                 const Divider(),
                 const SizedBox(height: Space.lg),
@@ -501,30 +381,6 @@ class _SearchWorkspaceState extends State<SearchWorkspace> {
     ),
   );
 }
-
-/// Asks before deleting [filter]; its tasks stay.
-Future<bool> confirmFilterDelete(
-  BuildContext context,
-  SavedFilter filter,
-) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('حذف فیلتر «${filter.name}»؟'),
-        content: const Text('کارها حذف نمی‌شوند.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('انصراف'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('حذف فیلتر'),
-          ),
-        ],
-      ),
-    ) ==
-    true;
 
 /// Splits [tasks] by [group], keeping their order inside each group. A null
 /// title means one ungrouped list.

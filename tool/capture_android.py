@@ -348,7 +348,7 @@ def capture_account():
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(3)
     open_drawer()
-    tap('جست‌وجو و فیلترها')
+    tap('جست‌وجو')
     capture('search-phone-ime-dark')
     # Dismiss only the IME; the saved chip fills the real Persian query field.
     adb('shell', 'input', 'keyevent', '4')

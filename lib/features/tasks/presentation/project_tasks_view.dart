@@ -43,11 +43,13 @@ class ProjectTasksView extends StatefulWidget {
     this.labels,
     this.layouts,
     this.refreshRevision = 0,
+    this.listFooter,
   });
 
   final Project project;
   final TasksApi api;
   final int refreshRevision;
+  final Widget? listFooter;
 
   /// Null where sections are not available.
   final SectionsApi? sectionsApi;
@@ -829,6 +831,23 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               ),
             ],
           ],
+          if (widget.listFooter case final footer?)
+            pad(
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    Space.gutter,
+                    Space.sm,
+                    Space.gutter,
+                    0,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: footer,
+                  ),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
             child: SizedBox(height: widget.showQuickCapture ? 24 : 96),
           ),
