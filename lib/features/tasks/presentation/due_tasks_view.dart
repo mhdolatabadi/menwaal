@@ -7,7 +7,6 @@ import 'package:menval/core/api/api_client.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/date_labels.dart';
 import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/focus/focus_controller.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 import 'package:menval/features/labels/application/labels_controller.dart';
 import 'package:menval/features/labels/data/label.dart';
@@ -22,7 +21,6 @@ import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menval/features/tasks/presentation/task_messages.dart';
 import 'package:menval/features/tasks/presentation/task_tile.dart';
 import 'package:menval/features/tasks/presentation/today_workspace.dart';
-import 'package:menval/features/time_tracking/time_tracking.dart';
 
 /// The views that gather tasks by date from every project.
 enum DueView {
@@ -61,8 +59,6 @@ class DueTasksView extends StatefulWidget {
     this.labels,
     this.sectionsApi,
     this.now,
-    this.focus,
-    this.onOpenFocus,
     this.habits,
     this.onOpenHabits,
     this.showQuickCapture = true,
@@ -91,9 +87,7 @@ class DueTasksView extends StatefulWidget {
   /// The clock, for tests.
   final DateTime Function()? now;
 
-  /// The focus timer and today's habits, shown as tiles above «امروز».
-  final FocusController? focus;
-  final VoidCallback? onOpenFocus;
+  /// Habits controller for the Today workspace.
   final HabitsController? habits;
   final VoidCallback? onOpenHabits;
 
@@ -148,7 +142,6 @@ class _DueTasksViewState extends State<DueTasksView> {
       task: task,
       projects: widget.projects(),
       labels: widget.labels,
-      tracker: TrackerScope.of(context),
       onResult: _editorResult,
     );
     return Align(
@@ -553,8 +546,6 @@ class _DueTasksViewState extends State<DueTasksView> {
         today: today,
         overdueTasks: overdue,
         todayTasks: due,
-        focus: widget.focus,
-        onOpenFocus: widget.onOpenFocus,
         habits: widget.habits,
         onOpenHabits: widget.onOpenHabits,
         onMoveOverdue: () => _moveLateToToday(overdue),

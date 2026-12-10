@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/app/app_theme.dart';
-import 'package:menval/features/time_tracking/time_tracking.dart';
+import 'package:menval/features/recurrence/task_recurrence.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/core/calendar/date_labels.dart';
 import 'package:menval/features/projects/data/project.dart';
@@ -56,11 +56,11 @@ class _DelayedAccountDueApi extends FakeTasksApi {
   }) => (pending[token] ??= Completer<List<Task>>()).future;
 }
 
-class _RecurringTodayApi extends FakeTasksApi implements TimeApi {
+class _RecurringTodayApi extends FakeTasksApi implements RecurrenceApi {
   bool failRule = true;
   final paths = <String>[];
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String method,
     String path, {

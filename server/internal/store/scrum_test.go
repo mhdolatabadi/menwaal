@@ -124,7 +124,7 @@ func TestPersonalScrumLifecycle(t *testing.T) {
 	pool.Exec(ctx, `UPDATE sprints SET started_at=now()-interval '2 minutes' WHERE id=$1`, sid)
 	now := time.Now()
 	timeStart, timeEnd := now.Add(-90*time.Second), now.Add(-30*time.Second)
-	recorded, err := s.CreateTime(ctx, u.ID, TimeInput{TaskID: a.ID, Source: "manual", RequestKey: "scrum-time-key", Started: timeStart, Ended: &timeEnd})
+	_, err := pool.Exec(ctx, `INSERT INTO time_entries(id, owner_id, task_id, task_title, source, request_key, started_at, ended_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, "historical-time", u.ID, a.ID, a.Title, "manual", "scrum-time-key", timeStart, timeEnd)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestPersonalScrumLifecycle(t *testing.T) {
 	}
 	w("close", sid, AgileCommand{Review: "One delivered", Retro: "Smaller scope"})
 	w("close", sid, AgileCommand{Review: "must not overwrite"})
-	s.DeleteTime(ctx, u.ID, recorded.ID)
+	pool.Exec(ctx, `DELETE FROM time_entries WHERE id=$1 AND owner_id=$2`, "historical-time", u.ID)
 	s.CompleteTask(ctx, u.ID, a.ID, false)
 	for _, it := range get().Items {
 		if it.Task.ID == a.ID && it.SprintID != nil {

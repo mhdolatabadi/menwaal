@@ -5,7 +5,7 @@ import 'package:menval/core/offline/offline_read_cache.dart';
 import 'package:menval/features/search/search.dart';
 import 'package:menval/features/portability/export_api.dart';
 import 'package:menval/features/scrum/scrum.dart';
-import 'package:menval/features/time_tracking/time_tracking.dart';
+import 'package:menval/features/recurrence/task_recurrence.dart';
 
 import 'dart:convert';
 
@@ -213,7 +213,7 @@ class ApiClient
         TasksApi,
         SectionsApi,
         LabelsApi,
-        TimeApi,
+        RecurrenceApi,
         HabitsApi,
         ScrumApi,
         SearchApi,
@@ -224,22 +224,12 @@ class ApiClient
     : _client = client ?? http.Client();
 
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String method,
     String path, {
     Map<String, Object?>? body,
-  }) async {
-    final uri = Uri.parse(path);
-    return (await _send(
-          method,
-          uri.path,
-          token: token,
-          body: body,
-          query: uri.queryParameters,
-        ))
-        as Map<String, dynamic>;
-  }
+  }) => searchRequest(token, method, path, body: body);
 
   @override
   Future<Map<String, dynamic>> agileRequest(
@@ -247,7 +237,7 @@ class ApiClient
     String method,
     String path, {
     Map<String, Object?>? body,
-  }) => timeRequest(token, method, path, body: body);
+  }) => searchRequest(token, method, path, body: body);
 
   @override
   Future<Map<String, dynamic>> calendarRequest(
@@ -271,7 +261,7 @@ class ApiClient
     String method,
     String path, {
     Map<String, Object?>? body,
-  }) => timeRequest(token, method, path, body: body);
+  }) => searchRequest(token, method, path, body: body);
 
   @override
   Future<Map<String, dynamic>> searchRequest(
@@ -297,7 +287,6 @@ class ApiClient
   Future<Uint8List> exportAccount(String token) =>
       downloadAccountExport(_client, _uri('/api/v1/export'), token);
 
-  final completedTask = ValueNotifier<Task?>(null);
   final Uri baseUri;
   final http.Client _client;
   final OfflineReadCache? offlineCache;
@@ -531,7 +520,6 @@ class ApiClient
     final task = _task(
       await _send('POST', '${_taskPath(id)}/close', token: token),
     );
-    completedTask.value = task;
     return task;
   }
 

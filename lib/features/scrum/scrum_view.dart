@@ -10,7 +10,6 @@ import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/application/tasks_controller.dart';
 import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menval/features/tasks/presentation/task_tile.dart';
-import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'scrum.dart';
 import 'scrum_forms.dart';
 
@@ -619,10 +618,6 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
             (
               'تعهد آغاز',
               '${persianDigits(sprint.number('committed_count'))} کار · ${persianDigits(sprint.number('committed_points'))} امتیاز',
-            ),
-            (
-              'زمان ثبت‌شده',
-              trackedTime(Duration(seconds: sprint.number('tracked_seconds'))),
             ),
             (
               'بدون برآورد',

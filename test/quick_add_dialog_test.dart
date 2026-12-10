@@ -6,7 +6,7 @@ import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/application/quick_capture.dart';
 import 'package:menval/features/tasks/presentation/quick_add_dialog.dart';
-import 'package:menval/features/time_tracking/time_tracking.dart';
+import 'package:menval/features/recurrence/task_recurrence.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -15,10 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_tasks_api.dart';
 
-class _Api extends FakeTasksApi implements TimeApi {
+class _Api extends FakeTasksApi implements RecurrenceApi {
   bool failRule = true;
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String method,
     String path, {

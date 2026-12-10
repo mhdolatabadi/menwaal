@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/focus/focus_controller.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 import 'package:menval/features/tasks/data/task.dart';
 
@@ -20,8 +19,6 @@ class TodayWorkspace extends StatelessWidget {
     required this.overdueTasks,
     required this.rowBuilder,
     required this.onMoveOverdue,
-    this.focus,
-    this.onOpenFocus,
     this.habits,
     this.onOpenHabits,
     this.inlineCapture,
@@ -36,8 +33,6 @@ class TodayWorkspace extends StatelessWidget {
 
   // These parameters are retained for compatibility with existing callers,
   // but deliberately have no place in this minimal view.
-  final FocusController? focus;
-  final VoidCallback? onOpenFocus;
   final HabitsController? habits;
   final VoidCallback? onOpenHabits;
 

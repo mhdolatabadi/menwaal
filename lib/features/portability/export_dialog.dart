@@ -127,7 +127,7 @@ class _AccountExportDialogState extends State<AccountExportDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'یک فایل JSON از کارها، پروژه‌ها، زمان‌ها و تاریخچهٔ اسپرینت دریافت کنید. فایل شامل اطلاعات شخصی شماست؛ آن را در جای امن نگه دارید.',
+          'یک فایل JSON از کارها، پروژه‌ها، زمان‌های ثبت‌شدهٔ قبلی و تاریخچهٔ اسپرینت دریافت کنید. فایل شامل اطلاعات شخصی شماست؛ آن را در جای امن نگه دارید.',
         ),
         const SizedBox(height: 12),
         const Text(

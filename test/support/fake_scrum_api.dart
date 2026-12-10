@@ -5,10 +5,11 @@ import 'package:menval/features/search/search.dart';
 // Synthetic, deterministic Scrum API for tests and native review only.
 import 'package:menval/features/scrum/scrum.dart';
 import 'package:menval/features/tasks/data/task.dart';
-import '../../tool/time_preview.dart' show PreviewTimeApi;
+import 'fake_tasks_api.dart';
+import 'package:menval/features/recurrence/task_recurrence.dart';
 
-class FakeScrumApi extends PreviewTimeApi
-    implements ScrumApi, ExportApi, SearchApi {
+class FakeScrumApi extends FakeTasksApi
+    implements ScrumApi, ExportApi, SearchApi, RecurrenceApi {
   // This review fixture is not the search compiler or recurrence engine.
   // It provides only the deterministic query/editor states captured below.
   final _recurrences = <String, Map<String, dynamic>>{};
@@ -55,7 +56,7 @@ class FakeScrumApi extends PreviewTimeApi
   }
 
   @override
-  Future<Map<String, dynamic>> timeRequest(
+  Future<Map<String, dynamic>> recurrenceRequest(
     String token,
     String verb,
     String path, {
@@ -85,7 +86,7 @@ class FakeScrumApi extends PreviewTimeApi
               },
       };
     }
-    return super.timeRequest(token, verb, path, body: body);
+    throw UnsupportedError('Unsupported synthetic recurrence operation');
   }
 
   @override
