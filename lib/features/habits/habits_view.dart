@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:menwaal/app/soft.dart';
@@ -580,14 +581,22 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
         ),
         SizedBox(width: cellWidth, child: _dateLabel(context, 0)),
         Expanded(
-          child: ListView.builder(
-            key: const ValueKey('habit-history-header'),
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            itemExtent: cellWidth,
-            controller: controller,
-            itemCount: columns - 1,
-            itemBuilder: (context, index) => _dateLabel(context, index + 1),
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: {
+                ...ScrollConfiguration.of(context).dragDevices,
+                PointerDeviceKind.mouse,
+              },
+            ),
+            child: ListView.builder(
+              key: const ValueKey('habit-history-header'),
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.zero,
+              itemExtent: cellWidth,
+              controller: controller,
+              itemCount: columns - 1,
+              itemBuilder: (context, index) => _dateLabel(context, index + 1),
+            ),
           ),
         ),
         SizedBox(

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -262,7 +263,11 @@ void main() {
     final originalPeriod = tester
         .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
         .data;
-    await tester.drag(history, const Offset(160, 0));
+    await tester.drag(
+      find.byKey(const ValueKey('habit-history-header')),
+      const Offset(160, 0),
+      kind: PointerDeviceKind.mouse,
+    );
     await tester.pumpAndSettle();
     expect(scroll().offset, greaterThan(0));
     expect(
