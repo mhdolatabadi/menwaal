@@ -343,7 +343,13 @@ class ApiClient
 
   Future<void> reconnect(String token) async {
     await checkHealth();
-    await _send('GET', '/api/v1/me', token: token, allowCache: false);
+    await _send(
+      'GET',
+      '/api/v1/me',
+      token: token,
+      allowCache: false,
+      clearCacheOnUnauthorized: false,
+    );
     offlineCache?.reconnected();
   }
 
@@ -739,6 +745,7 @@ class ApiClient
     Object? body,
     Map<String, String>? query,
     bool allowCache = true,
+    bool clearCacheOnUnauthorized = true,
   }) async {
     final cache = offlineCache;
     final generation = cache?.epoch ?? 0;
@@ -784,7 +791,8 @@ class ApiClient
       throw const ApiException('اتصال به سرور برقرار نشد.');
     }
 
-    if (response.statusCode == 401 &&
+    if (clearCacheOnUnauthorized &&
+        response.statusCode == 401 &&
         cache?.matches(baseUri, token, generation) == true) {
       await cache?.clear();
     }

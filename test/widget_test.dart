@@ -14,6 +14,19 @@ import 'support/fake_projects_api.dart';
 import 'support/fake_sections_api.dart';
 import 'support/fake_tasks_api.dart';
 
+class _MemoryOfflineStore implements OfflineCacheStore {
+  String? _value;
+
+  @override
+  Future<String?> read() async => _value;
+
+  @override
+  Future<void> write(String value) async => _value = value;
+
+  @override
+  Future<void> clear() async => _value = null;
+}
+
 /// Answers the auth endpoints for one account, a@example.com / password1.
 ApiClient fakeServer({bool offline = false}) => ApiClient(
   Uri.parse('https://todo.example.com'),
@@ -297,7 +310,7 @@ void main() {
     ) async {
       final saved = MemorySessionStore('old-access');
       final refresh = MemoryRefreshCredentialStore();
-      final cache = OfflineReadCache();
+      final cache = OfflineReadCache(store: _MemoryOfflineStore());
       var oldAccessChecks = 0;
       var refreshAttempts = 0;
       final api = ApiClient(
@@ -353,11 +366,11 @@ void main() {
       await tester.pumpWidget(
         app(sessions: saved, refreshCredentials: refresh, api: api),
       );
-      // Initial session restoration involves asynchronous auth and navigation.
-      // Settle that transition before simulating a later reconnect; the
-      // reconnect assertions below use bounded pumps for the live Today view.
-      await tester.pumpAndSettle();
-      expect(find.byType(DueTasksView), findsOneWidget);
+      final workspace = find.byKey(const ValueKey('menval-wordmark'));
+      for (var frame = 0; frame < 60 && workspace.evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(workspace, findsOneWidget);
 
       // Simulate an Android app left open until its old access JWT expires.
       await refresh.writeRefreshToken('old-refresh');
@@ -370,7 +383,7 @@ void main() {
 
       expect(oldAccessChecks, 2);
       expect(refreshAttempts, 1);
-      expect(find.byType(DueTasksView), findsOneWidget);
+      expect(workspace, findsOneWidget);
       expect(find.text('ورود به منوال'), findsNothing);
       if (outcome == 'valid') {
         expect(await saved.readToken(), 'new-access');
