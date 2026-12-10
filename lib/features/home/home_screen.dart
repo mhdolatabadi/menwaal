@@ -1230,7 +1230,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     sectionsApi: widget.sectionsApi,
                     token: widget.token,
                     moveTargets: () => widget.projects.projects,
-                    showTitle: true,
+                    showTitle: !wide,
                     refreshRevision: _captureRevision,
                     showQuickCapture: false,
                     listFooter: listFooter,

@@ -76,6 +76,7 @@ class _LabelTasksViewState extends State<LabelTasksView> {
     final task = _editingTask;
     final controller = _editorController;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: list),
         if (task != null && controller != null)

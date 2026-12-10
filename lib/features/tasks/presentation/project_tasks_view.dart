@@ -472,6 +472,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 ],
               );
         return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: list),
             if (task != null)
