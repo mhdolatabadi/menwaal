@@ -6,8 +6,17 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="منوال — فهرست کارها و برنامه‌ریزی شخصی">
-  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)">
+  <meta id="startup-theme-color" name="theme-color" content="#F1EDE9">
+  <script>
+    (function () {
+      var mode;
+      try { mode = localStorage.getItem('menval.startup-theme'); } catch (_) {}
+      var dark = mode === 'dark' ||
+        (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.startupTheme = dark ? 'dark' : 'light';
+      document.getElementById('startup-theme-color').content = dark ? '#2B2C2D' : '#F1EDE9';
+    })();
+  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="منوال">
@@ -17,13 +26,15 @@
   <title>منوال</title>
   <style>
     /* Shown while Flutter downloads and starts; removed on its first frame. */
-    html, body { margin: 0; height: 100%; background: #FFFFFF; }
-    #splash { color: #5F6670; }
-    @media (prefers-color-scheme: dark) {
-      html, body { background: #0F1115; }
-      #splash { color: #9BA1A6; }
-      html #splash .spinner { border-color: #2E3A14; border-top-color: #C8F25A; }
+    :root {
+      --startup-ground: #F1EDE9; --startup-ink: #000000;
+      --startup-muted: #6C6962; --startup-accent: #5A564E; --startup-track: #D1CBC3;
     }
+    :root[data-startup-theme="dark"] {
+      --startup-ground: #2B2C2D; --startup-ink: #F0F0EE;
+      --startup-muted: #BDBFBE; --startup-accent: #DCDDDC; --startup-track: #535657;
+    }
+    html, body { margin: 0; height: 100%; background: var(--startup-ground); }
     #splash {
       position: fixed; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 20px;
@@ -31,22 +42,28 @@
       transition: opacity 250ms ease-out;
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
-    #splash img { width: 72px; height: 72px; }
+    #splash .menval-mark { width: 64px; height: 64px; color: var(--startup-ink); }
     #splash .spinner {
-      width: 32px; height: 32px; border-radius: 50%;
-      border: 3px solid #D9EEF2; border-top-color: #0E7490;
+      width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%;
+      border: 3px solid var(--startup-track); border-top-color: var(--startup-accent);
       animation: spin 0.9s linear infinite;
     }
-    #splash .slow { display: none; max-width: 280px; text-align: center; font-size: 14px; line-height: 1.8; }
+    #splash .slow { color: var(--startup-muted); display: none; max-width: 280px; text-align: center; font-size: 14px; line-height: 1.8; }
     #splash.slow .slow { display: block; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { #splash .spinner { animation-duration: 3s; } }
+    @media (prefers-reduced-motion: reduce) {
+      #splash { transition: none; }
+      #splash .spinner { animation: none; }
+    }
   </style>
 </head>
 <body>
   <div id="splash" role="status" aria-live="polite">
-    <img src="icons/icon.svg" alt="منوال">
-    <div class="spinner" aria-label="در حال بارگذاری"></div>
+    <svg class="menval-mark" viewBox="110 112 292 292" aria-hidden="true">
+      <path d="M152 262 L224 334 L360 182"
+            fill="none" stroke="currentColor" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="spinner" role="progressbar" aria-label="در حال بارگذاری منوال"></div>
     <div class="slow">بارگذاری بیشتر از معمول طول کشیده است. اتصال اینترنت را بررسی کنید یا صفحه را دوباره باز کنید.</div>
   </div>
   <script>

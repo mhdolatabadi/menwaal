@@ -82,7 +82,7 @@ func TestDurableTimeAccounting(t *testing.T) {
 		t.Fatalf("concurrent starts %d %d", success, conflict)
 	}
 	zone, _ := time.LoadLocation("Asia/Tehran")
-	from, to := ProgressWeek(time.Now(), zone)
+	from, to := TimeReportWeek(time.Now(), zone)
 	r, err := s.TimeReport(ctx, owner.ID, from, to, zone, "")
 	if err != nil || r.Active == nil {
 		t.Fatal("active", err)
@@ -146,5 +146,29 @@ func TestDurableTimeAccounting(t *testing.T) {
 	private, _ := s.TimeReport(ctx, other.ID, from, to, zone, "")
 	if len(private.Entries) != 0 || private.Seconds != 0 {
 		t.Fatal("report leaked")
+	}
+}
+
+func TestTimeReportWeekBoundaries(t *testing.T) {
+	for _, tc := range []struct{ zone, now, start, end string }{
+		{"Asia/Tehran", "2026-10-16T20:29:59Z", "2026-10-10", "2026-10-17"},
+		{"Asia/Tehran", "2026-10-16T20:30:00Z", "2026-10-17", "2026-10-24"},
+		{"UTC", "2027-01-01T23:59:59Z", "2026-12-26", "2027-01-02"},
+		{"America/New_York", "2026-11-03T12:00:00Z", "2026-10-31", "2026-11-07"},
+	} {
+		t.Run(tc.zone+tc.now, func(t *testing.T) {
+			zone, err := time.LoadLocation(tc.zone)
+			if err != nil {
+				t.Fatal(err)
+			}
+			now, err := time.Parse(time.RFC3339, tc.now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			start, end := TimeReportWeek(now, zone)
+			if start.Format("2006-01-02") != tc.start || end.Format("2006-01-02") != tc.end || start.Hour() != 0 || end.Hour() != 0 {
+				t.Fatalf("week = %v to %v", start, end)
+			}
+		})
 	}
 }

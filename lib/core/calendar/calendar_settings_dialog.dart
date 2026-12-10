@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:menval/app/palette.dart';
 import 'package:menval/core/settings/theme_preferences.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/core/calendar/date_labels.dart';
@@ -25,7 +26,7 @@ Future<void> showCalendarSettings(
             DropdownButtonFormField<ThemeMode>(
               initialValue: appearance.mode,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'پوسته'),
+              decoration: const InputDecoration(labelText: 'روشنایی'),
               items: const [
                 DropdownMenuItem(
                   value: ThemeMode.system,
@@ -39,6 +40,27 @@ Future<void> showCalendarSettings(
               ],
               onChanged: (mode) {
                 if (mode != null) appearance.setMode(mode);
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<MenvalPalette>(
+              initialValue: appearance.palette,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'پالت رنگ'),
+              items: [
+                for (final (palette, label) in [
+                  (MenvalPalette.stone, 'منوال'),
+                  (MenvalPalette.pomegranate, 'اناری و طلایی'),
+                  (MenvalPalette.navy, 'سورمه‌ای و سبز فسفری'),
+                  (MenvalPalette.graphite, 'خاکستری و طلایی'),
+                ])
+                  DropdownMenuItem(
+                    value: palette,
+                    child: Text(label, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (palette) {
+                if (palette != null) appearance.setPalette(palette);
               },
             ),
             const SizedBox(height: 24),

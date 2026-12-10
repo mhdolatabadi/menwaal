@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/core/text/persian_digits.dart';
@@ -15,7 +16,7 @@ import 'package:menval/features/projects/presentation/project_messages.dart';
 import 'package:menval/features/tasks/presentation/due_tasks_view.dart';
 
 /// The navigation list: Inbox, the views across projects, favourites,
-/// the project tree and labels, with the progress and the account pinned
+/// the project tree and labels, with the account pinned
 /// under it. Used as the phone drawer and the wide-screen sidebar, on the
 /// soft ground: compact rows in labelled groups, the open row standing up
 /// as a raised pill and everything else flat.
@@ -28,7 +29,6 @@ class ProjectSidebar extends StatelessWidget {
     required this.onOpenArchived,
     required this.header,
     this.tools,
-    this.footer,
     this.account,
     this.selectedView,
     this.onSelectView,
@@ -51,9 +51,6 @@ class ProjectSidebar extends StatelessWidget {
 
   /// Destinations that are not lists, such as Focus, under the views.
   final List<Widget>? tools;
-
-  /// Pinned under the list, as the progress summary.
-  final Widget? footer;
 
   /// The account row, pinned at the very bottom.
   final Widget? account;
@@ -83,26 +80,10 @@ class ProjectSidebar extends StatelessWidget {
       builder: (context, open, toggle) => ListenableBuilder(
         listenable: Listenable.merge([controller, ?filters]),
         builder: (context, _) {
-          final theme = Theme.of(context);
           final inbox = controller.inbox;
           final favorites = controller.favorites;
           final tree = controller.tree;
-          Widget hint(String text) => Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.md,
-              Space.xs,
-              Space.md,
-              Space.sm,
-            ),
-            child: Text(
-              text,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          );
           final tools = this.tools ?? const <Widget>[];
-          final footer = this.footer;
           final account = this.account;
           return SidebarTheme(
             child: SafeArea(
@@ -181,12 +162,6 @@ class ProjectSidebar extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                if (open('projects') &&
-                                    tree.isEmpty &&
-                                    controller.projects.isNotEmpty)
-                                  hint(
-                                    'کارها را در پروژه‌ها دسته‌بندی کنید؛ مثلاً «کار» یا «خانه».',
-                                  ),
                                 if (open('projects'))
                                   for (final node in tree)
                                     _ProjectTile(
@@ -213,10 +188,6 @@ class ProjectSidebar extends StatelessWidget {
                                             ),
                                         ],
                                       ),
-                                      if (open('filters') && saved.isEmpty)
-                                        hint(
-                                          'نماهای خودتان را بسازید؛ مثلاً «امروز و اولویت ۱».',
-                                        ),
                                       if (open('filters'))
                                         for (final filter in saved)
                                           SidebarRow(
@@ -262,10 +233,6 @@ class ProjectSidebar extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  if (open('labels') && labels.labels.isEmpty)
-                                    hint(
-                                      'کارهای مرتبط را از پروژه‌های مختلف با برچسبی مثل «@تلفن» کنار هم ببینید.',
-                                    ),
                                   if (open('labels'))
                                     for (final label in labels.labels)
                                       _LabelTile(
@@ -286,7 +253,7 @@ class ProjectSidebar extends StatelessWidget {
                               .toList(),
                     ),
                   ),
-                  if (footer != null || account != null)
+                  if (account != null)
                     DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border(top: Soft.hairline(context)),
@@ -298,10 +265,7 @@ class ProjectSidebar extends StatelessWidget {
                           Space.md,
                           Space.sm,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [?footer, ?account],
-                        ),
+                        child: account,
                       ),
                     ),
                 ],
@@ -353,14 +317,10 @@ class SidebarTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final pointer = switch (theme.platform) {
-      TargetPlatform.android || TargetPlatform.iOS => false,
-      _ => MediaQuery.sizeOf(context).width >= 840,
-    };
     return ListTileTheme(
       data: ListTileThemeData(
         dense: true,
-        minTileHeight: pointer ? 36 : 48,
+        minTileHeight: 48,
         minLeadingWidth: 18,
         minVerticalPadding: 0,
         visualDensity: VisualDensity.compact,
@@ -391,7 +351,7 @@ class SidebarRow extends StatelessWidget {
   const SidebarRow({super.key, required this.selected, required this.child});
 
   /// The corner of every row and of the open row's pill.
-  static const radius = 10.0;
+  static const radius = 12.0;
 
   final bool selected;
   final Widget child;
@@ -402,13 +362,7 @@ class SidebarRow extends StatelessWidget {
     if (!selected) return row;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: row,
-      ),
+      child: SoftWell(radius: radius, padding: EdgeInsets.zero, child: row),
     );
   }
 }
@@ -454,15 +408,20 @@ class _SectionAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      iconSize: 16,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+    return SoftTile(
+      radius: 12,
+      depth: 2,
       padding: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      icon: Icon(icon),
-      onPressed: onPressed,
+      child: PressDepth(
+        child: IconButton(
+          tooltip: tooltip,
+          iconSize: 18,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          icon: Icon(icon),
+          onPressed: onPressed,
+        ),
+      ),
     );
   }
 }
@@ -579,6 +538,8 @@ class _SectionTitle extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final name = Text(
       title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: theme.textTheme.labelMedium?.copyWith(
         color: muted,
         fontWeight: FontWeight.w600,
@@ -596,7 +557,7 @@ class _SectionTitle extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              name,
+              Flexible(child: name),
               const SizedBox(width: 2),
               AnimatedRotation(
                 turns: open
@@ -626,8 +587,8 @@ class _SectionTitle extends StatelessWidget {
         Space.xs,
         Space.xs,
       ),
-      child: SizedBox(
-        height: 32,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: actions.isEmpty ? 32 : 48),
         child: Row(
           children: [
             Expanded(
@@ -636,7 +597,10 @@ class _SectionTitle extends StatelessWidget {
                 child: _foldable(context, theme),
               ),
             ),
-            ...actions,
+            for (final (index, action) in actions.indexed) ...[
+              SizedBox(width: index == 0 ? Space.sm : Space.xs),
+              action,
+            ],
           ],
         ),
       ),

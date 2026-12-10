@@ -3,9 +3,12 @@ import 'package:menval/features/recurrence/task_recurrence.dart';
 import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/core/widgets/safe_bottom_sheet.dart';
 import 'package:menval/app/soft.dart';
+import 'package:menval/app/press_depth.dart';
+import 'package:menval/app/workspace_edits.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/app/spacing.dart';
-import 'package:menval/app/surfaces.dart';
 import 'package:menval/features/labels/application/labels_controller.dart';
 import 'package:menval/features/labels/presentation/label_widgets.dart';
 import 'package:menval/features/projects/data/project.dart';
@@ -31,10 +34,9 @@ Future<TaskSheetResult?> showTaskDetailSheet(
   LabelsController? labels,
 }) {
   final tracker = TrackerScope.of(context);
-  return showModalBottomSheet<TaskSheetResult>(
+  return showSafeBottomSheet<TaskSheetResult>(
     context: context,
     isScrollControlled: true,
-    useSafeArea: true,
     // A drag would close the sheet without asking about unsaved edits;
     // Back and the scrim go through the editor's confirmation instead.
     enableDrag: false,
@@ -70,10 +72,22 @@ class TaskDetailEditor extends StatefulWidget {
   final List<Project> projects;
 
   @override
-  State<TaskDetailEditor> createState() => _TaskDetailSheetState();
+  TaskDetailEditorState createState() => TaskDetailEditorState();
 }
 
-class _TaskDetailSheetState extends State<TaskDetailEditor> {
+class TaskDetailEditorState extends State<TaskDetailEditor> {
+  WorkspaceEdits? _workspace;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final workspace = WorkspaceEditsScope.of(context);
+    if (workspace != _workspace) _workspace?.unregister(this);
+    _workspace = workspace;
+    if (widget.onResult != null) {
+      _workspace?.register(this, canLeave, () => _close(null));
+    }
+  }
+
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.task.title);
   late final _description = TextEditingController(
@@ -107,8 +121,8 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
       a.length == b.length && a.toSet().containsAll(b);
 
   /// Closes without saving, asking first when something would be lost.
-  Future<void> _dismiss() async {
-    if (_saving) return;
+  Future<bool> canLeave() async {
+    if (_saving) return false;
     if (_dirty) {
       final discard = await showDialog<bool>(
         context: context,
@@ -127,9 +141,13 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
           ],
         ),
       );
-      if (discard != true || !mounted) return;
+      if (discard != true || !mounted) return false;
     }
-    _close(null);
+    return true;
+  }
+
+  Future<void> _dismiss() async {
+    if (await canLeave() && mounted) _close(null);
   }
 
   Future<void> _pickDates() async {
@@ -147,6 +165,7 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
 
   @override
   void dispose() {
+    _workspace?.unregister(this);
     _title.dispose();
     _description.dispose();
     _newSubtask.dispose();
@@ -282,268 +301,237 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
           .firstOrNull;
       if (current != null) targets.insert(0, current);
     }
-    // Beside the list the editor is a side panel; as a modal
-    // bottom sheet it is the sheet itself, over a scrim, with no pane of
-    // its own.
+    // The workspace editor and modal sheet share the same panel.
     final side = widget.onResult != null;
+    final heading = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // The title is the sheet's heading, not a form box.
+        Expanded(
+          child: TextFormField(
+            key: const ValueKey('task-title'),
+            controller: _title,
+            maxLength: 500,
+            buildCounter: _counterNearLimit,
+            minLines: 1,
+            maxLines: 4,
+            style:
+                (side
+                        ? theme.textTheme.titleMedium
+                        : theme.textTheme.headlineSmall)
+                    ?.copyWith(
+                      fontFamily: 'Vazirmatn',
+                      fontWeight: FontWeight.w700,
+                    ),
+            decoration: _bare(theme, 'عنوان کار'),
+            validator: (value) =>
+                (value ?? '').trim().isEmpty ? 'عنوان کار را بنویسید.' : null,
+          ),
+        ),
+        IconButton(
+          tooltip: 'بستن ویرایشگر',
+          onPressed: _saving ? null : _dismiss,
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    );
     final body = Form(
       key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // A side sheet keeps its actions at the bottom edge; a bottom
-          // sheet is as tall as its content.
-          Flexible(
-            fit: side ? FlexFit.tight : FlexFit.loose,
-            child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The title is the sheet's heading, not a form box.
-                      Expanded(
-                        child: TextFormField(
-                          key: const ValueKey('task-title'),
-                          controller: _title,
-                          maxLength: 500,
-                          buildCounter: _counterNearLimit,
-                          minLines: 1,
-                          maxLines: 4,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontFamily: 'Vazirmatn',
-                            fontWeight: FontWeight.w700,
-                          ),
-                          decoration: _bare(theme, 'عنوان کار'),
-                          validator: (value) => (value ?? '').trim().isEmpty
-                              ? 'عنوان کار را بنویسید.'
-                              : null,
-                        ),
+      child: SoftWell(
+        key: const ValueKey('task-detail-well'),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    heading,
+                    const SizedBox(height: 8),
+                    _ScheduleRow(dates: _dates, onTap: _pickDates),
+                    if (_recurrence case final service?)
+                      RecurrencePanel(
+                        task: _task,
+                        service: service,
+                        datesSaved: _dates == _task.dates,
+                        disabled: _saving,
+                        onRefresh: widget.controller.load,
+                        onSkipped: () => _close(TaskSheetResult.saved),
                       ),
-                      IconButton(
-                        tooltip: 'بستن ویرایشگر',
-                        onPressed: _saving ? null : _dismiss,
-                        icon: const Icon(Icons.close),
+                    if (widget.tracker != null)
+                      TaskTimePanel(
+                        tracker: widget.tracker!,
+                        task: widget.task,
+                        compact: true,
                       ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 12),
-                    child: TextFormField(
-                      controller: _description,
-                      maxLength: 20000,
-                      buildCounter: _counterNearLimit,
-                      minLines: 2,
-                      maxLines: 10,
-                      keyboardType: TextInputType.multiline,
-                      style: theme.textTheme.bodyLarge,
-                      decoration: _bare(theme, 'توضیحات'),
+                    _PropertyRow(
+                      icon: Icons.flag_outlined,
+                      label: 'اولویت',
+                      expand: true,
+                      child: PriorityPicker(
+                        value: _priority,
+                        onChanged: (p) => setState(() => _priority = p),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  // The properties sit in one well, the checklist and
-                  // subtasks in another.
-                  SoftWell(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _ScheduleRow(dates: _dates, onTap: _pickDates),
-                        if (_recurrence case final service?)
-                          RecurrencePanel(
-                            task: _task,
-                            service: service,
-                            datesSaved: _dates == _task.dates,
-                            disabled: _saving,
-                            onRefresh: widget.controller.load,
-                            onSkipped: () => _close(TaskSheetResult.saved),
-                          ),
-                        if (widget.tracker != null)
-                          TaskTimePanel(
-                            tracker: widget.tracker!,
-                            task: widget.task,
-                            compact: true,
-                          ),
-                        _PropertyRow(
-                          icon: Icons.flag_outlined,
-                          label: 'اولویت',
-                          child: PriorityPicker(
-                            value: _priority,
-                            onChanged: (p) => setState(() => _priority = p),
-                          ),
-                        ),
-                        if (targets.isNotEmpty)
-                          _PropertyRow(
-                            icon: Icons.folder_outlined,
-                            label: 'پروژه',
-                            expand: true,
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _projectId,
-                              isExpanded: true,
-                              decoration: _bareChoice,
-                              items: [
-                                for (final p in targets)
-                                  DropdownMenuItem(
-                                    value: p.id,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          p.isInbox
-                                              ? Icons.inbox_outlined
-                                              : Icons.circle,
-                                          size: p.isInbox ? 18 : 10,
-                                          color: p.isInbox ? null : p.swatch,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            p.displayName,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
+                    if (targets.isNotEmpty)
+                      _PropertyRow(
+                        icon: Icons.folder_outlined,
+                        label: 'پروژه',
+                        expand: true,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _projectId,
+                          isExpanded: true,
+                          decoration: _bareChoice,
+                          items: [
+                            for (final p in targets)
+                              DropdownMenuItem(
+                                value: p.id,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      p.isInbox
+                                          ? Icons.inbox_outlined
+                                          : Icons.circle,
+                                      size: p.isInbox ? 18 : 10,
+                                      color: p.isInbox ? null : p.swatch,
                                     ),
-                                  ),
-                              ],
-                              onChanged: (id) => setState(() {
-                                _projectId = id!;
-                                // Sections belong to one project.
-                                if (_projectId != widget.task.projectId) {
-                                  _sectionId = null;
-                                }
-                              }),
-                            ),
-                          ),
-                        // A subtask stays in its parent's section.
-                        if (_projectId == widget.task.projectId &&
-                            widget.task.parentId == null &&
-                            widget.controller.sections.isNotEmpty)
-                          _PropertyRow(
-                            icon: Icons.view_agenda_outlined,
-                            label: 'بخش',
-                            expand: true,
-                            child: DropdownButtonFormField<String?>(
-                              initialValue: _sectionId,
-                              isExpanded: true,
-                              decoration: _bareChoice,
-                              items: [
-                                const DropdownMenuItem<String?>(
-                                  value: null,
-                                  child: Text('بدون بخش'),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        p.displayName,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                for (final section
-                                    in widget.controller.sections)
-                                  DropdownMenuItem<String?>(
-                                    value: section.id,
-                                    child: Text(
-                                      section.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (id) =>
-                                  setState(() => _sectionId = id),
-                            ),
-                          ),
-                        if (widget.labels case final labels?)
-                          _PropertyRow(
-                            icon: Icons.sell_outlined,
-                            label: 'برچسب‌ها',
-                            expand: true,
-                            child: _LabelPicker(
-                              labels: labels,
-                              selected: _labelIds,
-                              onChanged: (ids) =>
-                                  setState(() => _labelIds = ids),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SoftWell(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Checklist(
-                          description: _description,
-                          newItem: _newItem,
-                          onChanged: _saveChecklist,
-                          onAdd: _addItem,
-                        ),
-                        ListenableBuilder(
-                          listenable: widget.controller,
-                          builder: (context, _) => _Subtasks(
-                            controller: widget.controller,
-                            task: _task,
-                            newSubtask: _newSubtask,
-                            onAdd: _addSubtask,
-                            onOpen: _openSubtask,
-                            onToggle: (t) => _quietly(
-                              () => widget.controller.setCompleted(
-                                t,
-                                !t.isCompleted,
                               ),
-                            ),
-                            onIndent: () =>
-                                _quietly(() => widget.controller.indent(_task)),
-                            onOutdent: () => _quietly(
-                              () => widget.controller.outdent(_task),
-                            ),
-                          ),
+                          ],
+                          onChanged: (id) => setState(() {
+                            _projectId = id!;
+                            // Sections belong to one project.
+                            if (_projectId != widget.task.projectId) {
+                              _sectionId = null;
+                            }
+                          }),
                         ),
-                      ],
+                      ),
+                    // A subtask stays in its parent's section.
+                    if (_projectId == widget.task.projectId &&
+                        widget.task.parentId == null &&
+                        widget.controller.sections.isNotEmpty)
+                      _PropertyRow(
+                        icon: Icons.view_agenda_outlined,
+                        label: 'بخش',
+                        expand: true,
+                        child: DropdownButtonFormField<String?>(
+                          initialValue: _sectionId,
+                          isExpanded: true,
+                          decoration: _bareChoice,
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('بدون بخش'),
+                            ),
+                            for (final section in widget.controller.sections)
+                              DropdownMenuItem<String?>(
+                                value: section.id,
+                                child: Text(
+                                  section.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (id) => setState(() => _sectionId = id),
+                        ),
+                      ),
+                    if (widget.labels case final labels?)
+                      _PropertyRow(
+                        icon: Icons.sell_outlined,
+                        label: 'برچسب‌ها',
+                        expand: true,
+                        child: _LabelPicker(
+                          labels: labels,
+                          selected: _labelIds,
+                          onChanged: (ids) => setState(() => _labelIds = ids),
+                        ),
+                      ),
+                    const SizedBox(height: Space.xs),
+                    const Divider(height: 1),
+                    _Checklist(
+                      description: _description,
+                      newItem: _newItem,
+                      onChanged: _saveChecklist,
+                      onAdd: _addItem,
                     ),
-                  ),
-                ],
+                    ListenableBuilder(
+                      listenable: widget.controller,
+                      builder: (context, _) => _Subtasks(
+                        controller: widget.controller,
+                        task: _task,
+                        newSubtask: _newSubtask,
+                        onAdd: _addSubtask,
+                        onOpen: _openSubtask,
+                        onToggle: (t) => _quietly(
+                          () =>
+                              widget.controller.setCompleted(t, !t.isCompleted),
+                        ),
+                        onIndent: () =>
+                            _quietly(() => widget.controller.indent(_task)),
+                        onOutdent: () =>
+                            _quietly(() => widget.controller.outdent(_task)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          // The actions stay in reach however long the task is: delete
-          // apart at the start, the one primary action at the end.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: theme.colorScheme.outlineVariant),
+            // The actions stay in reach however long the task is: delete
+            // apart at the start, the one primary action at the end.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(12, 8, 16, 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'حذف کار',
+                      onPressed: _saving
+                          ? null
+                          : () => _close(TaskSheetResult.deleted),
+                      color: theme.colorScheme.error,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                    const Spacer(),
+                    PressDepth(
+                      enabled: !_saving,
+                      shadows: !_saving,
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('ذخیره'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                12,
-                8,
-                16,
-                8 + (side ? 0 : MediaQuery.paddingOf(context).bottom),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'حذف کار',
-                    onPressed: _saving
-                        ? null
-                        : () => _close(TaskSheetResult.deleted),
-                    color: theme.colorScheme.error,
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('ذخیره'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     final guarded = PopScope(
@@ -553,11 +541,8 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
       },
       child: body,
     );
-    if (side) return Panel(child: guarded);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: guarded,
-    );
+    if (side) return Material(type: MaterialType.transparency, child: guarded);
+    return guarded;
   }
 }
 
@@ -615,7 +600,7 @@ class _LabelPicker extends StatelessWidget {
   }
 }
 
-/// Four flags, P1 to P4.
+/// Shows the current priority and opens the other choices on demand.
 class PriorityPicker extends StatelessWidget {
   const PriorityPicker({
     super.key,
@@ -627,45 +612,51 @@ class PriorityPicker extends StatelessWidget {
   final ValueChanged<TaskPriority> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final vertical =
-            constraints.maxWidth < 320 &&
-            MediaQuery.textScalerOf(context).scale(14) > 18;
-        return SegmentedButton<TaskPriority>(
-          direction: vertical ? Axis.vertical : Axis.horizontal,
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity.standard,
-            tapTargetSize: MaterialTapTargetSize.padded,
-            minimumSize: WidgetStatePropertyAll(Size(48, 48)),
-            // A stadium turns into an oval when the segments stack.
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: PressDepth(
+      child: PopupMenuButton<TaskPriority>(
+        tooltip: value.label,
+        initialValue: value,
+        onSelected: onChanged,
+        itemBuilder: (context) => [
+          for (final priority in TaskPriority.values)
+            PopupMenuItem(
+              value: priority,
+              child: Row(
+                children: [
+                  _flag(context, priority),
+                  const SizedBox(width: 8),
+                  Text(priority.label),
+                ],
               ),
             ),
+        ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: SoftTile(
+            radius: 12,
+            depth: 2,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _flag(context, value),
+                const SizedBox(width: 4),
+                Icon(Icons.expand_more, size: 16),
+              ],
+            ),
           ),
-          segments: [
-            for (final p in TaskPriority.values)
-              ButtonSegment(
-                value: p,
-                tooltip: p.label,
-                icon: Icon(
-                  p == TaskPriority.p4 ? Icons.outlined_flag : Icons.flag,
-                  size: 18,
-                  color: p.colorIn(context),
-                ),
-                label: Text(persianDigits(p.level)),
-              ),
-          ],
-          selected: {value},
-          onSelectionChanged: (s) => onChanged(s.single),
-        );
-      },
-    );
-  }
+        ),
+      ),
+    ),
+  );
+
+  Widget _flag(BuildContext context, TaskPriority priority) => Icon(
+    priority == TaskPriority.p4 ? Icons.outlined_flag : Icons.flag,
+    size: 20,
+    color: priority.colorIn(context),
+  );
 }
 
 /// A section title in the editor, with an optional count beside it.
@@ -778,24 +769,28 @@ class _ChecklistState extends State<_Checklist> {
                   : 'چک‌لیست ${persianDigits(done)}/${persianDigits(items.length)}',
             ),
             for (final item in items)
-              CheckboxListTile(
+              Row(
                 key: ValueKey('checklist-${item.line}'),
-                value: item.done,
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  item.text,
-                  style: item.done
-                      ? TextStyle(
-                          decoration: TextDecoration.lineThrough,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        )
-                      : null,
-                ),
-                onChanged: (checked) => widget.onChanged(
-                  setChecklistItem(value.text, item.line, checked ?? false),
-                ),
+                children: [
+                  MenvalCheckbox(
+                    value: item.done,
+                    label: item.text,
+                    onChanged: (checked) => widget.onChanged(
+                      setChecklistItem(value.text, item.line, checked),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      item.text,
+                      style: item.done
+                          ? TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            )
+                          : null,
+                    ),
+                  ),
+                ],
               ),
             _InlineAdd(
               controller: widget.newItem,
@@ -898,7 +893,7 @@ class _SubtasksState extends State<_Subtasks> {
           _ActionRow(
             onTap: widget.onIndent,
             icon: Icons.format_indent_increase,
-            label: 'زیرکارِ کار بالایی',
+            label: 'تبدیل به زیرکارِ ردیف قبل',
           ),
         if (parent != null)
           _ActionRow(
@@ -928,21 +923,23 @@ class _ActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.primary;
-    return Semantics(
-      button: true,
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: SoftTile(
+        radius: 12,
+        depth: 2,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              Icon(icon, color: color),
-              const SizedBox(width: Space.md),
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: Space.sm),
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.bodyLarge?.copyWith(color: color),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: color),
                 ),
               ),
             ],
@@ -984,7 +981,9 @@ class _PropertyRow extends StatelessWidget {
               Text(label, style: theme.textTheme.bodyLarge),
             ],
           );
-          if (!expand && constraints.maxWidth < 480) {
+          if ((!expand && constraints.maxWidth < 480) ||
+              constraints.maxWidth <
+                  MediaQuery.textScalerOf(context).scale(150)) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

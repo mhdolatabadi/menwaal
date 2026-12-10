@@ -41,9 +41,16 @@ func NewHandler(config Config) http.Handler {
 		mux.HandleFunc("POST /api/v1/auth/register", auth.register)
 		mux.HandleFunc("POST /api/v1/auth/login", auth.login)
 		mux.HandleFunc("POST /api/v1/auth/refresh", auth.refresh)
+		mux.HandleFunc("POST /api/v1/auth/renew", auth.renew)
 		mux.HandleFunc("POST /api/v1/auth/revoke", auth.revoke)
 		mux.HandleFunc("GET /api/v1/me", auth.me)
 		calendarRoutes(mux, auth, config.Calendar)
+		if data, ok := config.Store.(calendarEventsStore); ok {
+			nativeEventRoutes(mux, auth, data)
+		}
+		if data, ok := config.Store.(calendarFeedsStore); ok {
+			calendarFeedRoutes(mux, auth, data)
+		}
 		if data, ok := config.Store.(searchStore); ok {
 			searchRoutes(mux, auth, data)
 		}
@@ -59,12 +66,6 @@ func NewHandler(config Config) http.Handler {
 		if data, ok := config.Store.(syncStore); ok {
 			mux.HandleFunc("POST /api/v1/sync", syncHandler(auth, data))
 		}
-		if data, ok := config.Store.(progressStore); ok {
-			handler := progressHandler(auth, data)
-			mux.HandleFunc("GET /api/v1/progress", handler)
-			mux.HandleFunc("PATCH /api/v1/progress", handler)
-			mux.HandleFunc("PATCH /api/v1/progress/challenge", handler)
-		}
 		if data, ok := config.Store.(collaborationStore); ok {
 			collaborationRoutes(mux, auth, data)
 		}
@@ -73,6 +74,9 @@ func NewHandler(config Config) http.Handler {
 		}
 		if data, ok := config.Store.(habitsStore); ok {
 			habitRoutes(mux, auth, data)
+		}
+		if data, ok := config.Store.(loopHabitsStore); ok {
+			mux.HandleFunc("POST /api/v1/habits/import/loop", loopHabitsHandler(auth, data))
 		}
 		if data, ok := config.Store.(timeStore); ok {
 			handler := timeHandler(auth, data)

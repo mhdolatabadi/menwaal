@@ -74,7 +74,7 @@ func TestExportPreservesOwnedRecordsAndHistory(t *testing.T) {
 			t.Fatalf("private/internal value exported: %s", forbidden)
 		}
 	}
-	for _, retained := range []string{"متن فارسی", "completed_at", "deleted_at", "parent_id", "removed-task", "عنوان تاریخی", "closed_tracked_seconds", "due_timezone", "weekly_task_goal"} {
+	for _, retained := range []string{"متن فارسی", "completed_at", "deleted_at", "parent_id", "removed-task", "عنوان تاریخی", "closed_tracked_seconds", "due_timezone"} {
 		if !strings.Contains(string(body), retained) {
 			t.Fatalf("portable data omitted: %s", retained)
 		}

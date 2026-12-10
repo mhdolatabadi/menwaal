@@ -82,16 +82,6 @@ class _TaskMonthViewState extends State<TaskMonthView> {
     }
   }
 
-  void _selectDay(DateTime day) {
-    final settings = CalendarScope.of(context);
-    final previousMonth = monthContaining(_selected, settings).firstDay;
-    final targetMonth = monthContaining(day, settings).firstDay;
-    setState(() => _selected = dayOf(day));
-    // Adjacent-month cells must navigate and fetch the new month rather
-    // than leave the old header and stale data visible.
-    if (targetMonth != previousMonth) _load();
-  }
-
   void _move(int months) {
     setState(() {
       _selected = shiftCalendarMonth(
@@ -101,6 +91,15 @@ class _TaskMonthViewState extends State<TaskMonthView> {
       );
     });
     _load();
+  }
+
+  void _selectDay(DateTime day) {
+    final settings = CalendarScope.of(context);
+    final currentMonth = monthContaining(_selected, settings);
+    final nextMonth = monthContaining(day, settings);
+    setState(() => _selected = day);
+    // Adjacent-month cells change the grid's fetch range as well as its title.
+    if (currentMonth.firstDay != nextMonth.firstDay) _load();
   }
 
   @override

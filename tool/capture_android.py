@@ -1,7 +1,10 @@
 """Capture the offline fixture on an ephemeral CI emulator, including OS insets."""
+import json
+import os
 import pathlib
 import re
 import subprocess
+import statistics
 import struct
 import time
 import xml.etree.ElementTree as ET
@@ -32,6 +35,7 @@ def window_xml():
 def capture(name):
     time.sleep(2)
     clear_launcher_anr()
+    print(f'Capture: {name}', flush=True)
     (OUT / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
 
 
@@ -72,8 +76,11 @@ def clear_launcher_anr(xml=None):
         return False
     for node in root.iter('node'):
         if node.get('resource-id') == 'android:id/aerr_wait':
-            x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
-            adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
+            # Density changes can leave the system launcher permanently stuck.
+            # Restart only that identified package; preserve Menval's process/state.
+            adb('shell', 'am', 'force-stop', 'com.android.launcher3')
+            adb('shell', 'am', 'start', '-n',
+                'ir.mhdolatabadi.farash/.MainActivity')
             time.sleep(2)
             return True
     return False
@@ -88,7 +95,14 @@ def matching_nodes(xml, label):
         and any(label in value.splitlines() for value in
                 (node.get('text', ''), node.get('content-desc', '')))
     ]
-    return sorted(matches, key=lambda n: n.get('clickable') != 'true')
+    def action_order(node):
+        bounds = list(map(int, re.findall(r'-?\d+', node.get('bounds', ''))))
+        area = ((bounds[2] - bounds[0]) * (bounds[3] - bounds[1])
+                if len(bounds) == 4 else float('inf'))
+        # A modal barrier can share its dismiss label with the close icon.
+        # Its full-screen center is inside the sheet and does not dismiss it.
+        return node.get('clickable') != 'true', area
+    return sorted(matches, key=action_order)
 
 
 def tap(label, *, wait_for=None):
@@ -123,7 +137,7 @@ def open_drawer():
     # Tapping the hidden menu button again would fail despite a valid screen.
     if matching_nodes(window_xml(), 'حساب و تنظیمات'):
         return
-    tap('باز کردن منو پیمایش', wait_for='حساب و تنظیمات')
+    tap('منوال', wait_for='حساب و تنظیمات')
 
 
 
@@ -140,10 +154,63 @@ def scroll_to(label, *, upward=True):
     raise RuntimeError(f'Calendar review could not reveal: {label}')
 
 
-def capture_review():
+def start_fixture():
     adb('install', '-r', 'build/app/outputs/flutter-apk/app-debug.apk')
     adb('shell', 'am', 'start', '-n', 'ir.mhdolatabadi.farash/.MainActivity')
     time.sleep(8)
+
+
+def navigation_summary(lines):
+    samples = [json.loads(line) for line in lines]
+    metrics = []
+    for offset, label in enumerate(('Calendar', 'Habits', 'Tasks')):
+        group = samples[offset::3]
+        latency = [row['next_framework_frame_us'] / 1000 for row in group
+                   if row['next_framework_frame_us'] is not None]
+        slow = sum(row['over_16_7ms'] for row in group)
+        frames = sum(row['frames'] for row in group)
+        first = (f'{statistics.median(latency):.0f} ms median, {max(latency):.0f} ms max'
+                 if latency else 'no framework timing')
+        metrics.append(f'{label}: {first} ({len(latency)}/{len(group)} taps), {slow}/{frames} frames over 16.7 ms')
+    return ' | '.join(metrics)
+
+
+def measure_navigation():
+    # Wait for the app's accessibility tree before sampling any frames.
+    tabs = ('تقویم', 'عادت‌ها', 'کارها')
+    for _ in range(12):
+        xml = window_xml()
+        (OUT / 'last-window.xml').write_bytes(xml)
+        if clear_launcher_anr(xml):
+            continue
+        nodes = {label: matching_nodes(xml, label) for label in tabs}
+        if all(nodes.values()):
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError('Navigation benchmark could not find all three tabs')
+
+    points = {}
+    for label, matches in nodes.items():
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', matches[0].get('bounds')))
+        points[label] = (str((x1+x2)//2), str((y1+y2)//2))
+    labels = tabs * 3
+    before = adb('logcat', '-d', '-s', 'flutter:I').count(b'MENVAL_NAV_PERF ')
+    for label in labels:
+        adb('shell', 'input', 'tap', *points[label])
+        time.sleep(1)
+    log = adb('logcat', '-d', '-s', 'flutter:I')
+    lines = [line.split(b'MENVAL_NAV_PERF ', 1)[1]
+             for line in log.splitlines() if b'MENVAL_NAV_PERF ' in line][before:]
+    if len(lines) != len(labels):
+        raise RuntimeError(f'Expected {len(labels)} navigation samples, got {len(lines)}')
+    (OUT / 'navigation-perf.ndjson').write_bytes(b'\n'.join(lines) + b'\n')
+    print(f'::notice title=Android tab navigation (debug emulator)::{navigation_summary(lines)}', flush=True)
+
+
+def capture_core():
+    if os.environ.get('MENVAL_CAPTURE_GROUP') == 'core':
+        measure_navigation()
     capture('weaving-light')
     capture_narrow('today-320-light')
     adb('shell', 'cmd', 'uimode', 'night', 'yes')
@@ -155,13 +222,38 @@ def capture_review():
     capture('weaving-large-text')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
     time.sleep(2)
+    # Review the actual approved destinations, including narrow RTL and 2x text.
+    tap('تقویم', wait_for='تمام‌روز')
+    capture('approved-week-dark')
+    capture_narrow('approved-week-320-dark')
+    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    capture('approved-week-light')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
+    capture('approved-week-large-text')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
+    tap('عادت‌ها', wait_for='مطالعهٔ روزانه')
+    capture('approved-habits-light')
+    capture_narrow('approved-habits-320-light')
+    adb('shell', 'cmd', 'uimode', 'night', 'yes')
+    capture('approved-habits-dark')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
+    capture('approved-habits-large-text')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
+    tap('کارها')
+    # Android's accessibility dump omits empty EditText hints. The submit
+    # action identifies the opened inline composer without depending on one.
+    tap('کار جدید', wait_for='ثبت کار')
+    capture('approved-task-inline-dark')
+    tap('بستن افزودن کار', wait_for='منوال')
+    open_drawer()
     tap('تمرکز')
     capture('focus-dark')
     tap('شروع تمرکز')
     capture('focus-running')
     tap('مکث', wait_for='شروع تمرکز')
     capture('focus-paused')
-    tap('کارها', wait_for='مطالعهٔ فصل اول کتاب')
+    tap('کارها')
+    time.sleep(2)
     capture('tasks-dark')
     tap('مطالعهٔ فصل اول کتاب')
     capture('editor-dark')
@@ -169,9 +261,12 @@ def capture_review():
     time.sleep(2)
     open_drawer()
     capture('drawer-dark')
-    adb('shell', 'input', 'keyevent', '4')
-    time.sleep(2)
-    tap('زمان‌ها')
+
+
+def capture_planning():
+    adb('shell', 'cmd', 'uimode', 'night', 'yes')
+    open_drawer()
+    tap('زمان‌ها', wait_for='شروع برای یک کار')
     capture('times-dark')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
     capture('times-large-text')
@@ -234,10 +329,13 @@ def capture_review():
     adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
     capture('scrum-report-large-text')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
-    time.sleep(2)
+
+
+def capture_account():
+    adb('shell', 'cmd', 'uimode', 'night', 'yes')
     open_drawer()
     tap('حساب و تنظیمات')
-    tap('تنظیمات تقویم')
+    tap('نمایش و تقویم')
     capture('appearance-phone-dark')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
     capture('appearance-phone-large-text')
@@ -318,6 +416,20 @@ def capture_review():
     capture('recurrence-editor-phone-light')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
     capture('recurrence-editor-large-text')
+
+GROUPS = {'core': capture_core, 'planning': capture_planning,
+          'account': capture_account}
+
+
+def capture_review():
+    group = os.environ.get('MENVAL_CAPTURE_GROUP', 'all')
+    if group != 'all' and group not in GROUPS:
+        raise ValueError(f'Unknown Android capture group: {group}')
+    start_fixture()
+    for name, review in GROUPS.items():
+        if group in ('all', name):
+            review()
+
 
 def restore_emulator_settings():
     """Restore every system setting touched by the capture workflow."""

@@ -14,6 +14,7 @@ import (
 
 type Config struct {
 	ClientID, ClientSecret, CallbackURL, WebReturnURL, AndroidReturnURL, KeyID string
+	WriteConsentEnabled                                                        bool
 	Keys                                                                       map[string][]byte
 }
 
@@ -26,6 +27,13 @@ func ConfigFromEnv(get func(string) string) (*Config, error) {
 		return nil, errors.New("invalid calendar configuration")
 	}
 	c := &Config{ClientID: get("CALENDAR_GOOGLE_CLIENT_ID"), ClientSecret: get("CALENDAR_GOOGLE_CLIENT_SECRET"), CallbackURL: get("CALENDAR_GOOGLE_CALLBACK_URL"), WebReturnURL: get("CALENDAR_WEB_RETURN_URL"), AndroidReturnURL: get("CALENDAR_ANDROID_RETURN_URL"), KeyID: get("CALENDAR_TOKEN_KEY_ID"), Keys: map[string][]byte{}}
+	switch get("CALENDAR_GOOGLE_WRITE_CONSENT_ENABLED") {
+	case "true":
+		c.WriteConsentEnabled = true
+	case "", "false":
+	default:
+		return nil, errors.New("invalid calendar configuration")
+	}
 	var keys map[string]string
 	if json.Unmarshal([]byte(get("CALENDAR_TOKEN_KEYS")), &keys) != nil {
 		return nil, errors.New("invalid calendar configuration")

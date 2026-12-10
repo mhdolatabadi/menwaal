@@ -136,7 +136,7 @@ void main() {
     expect(find.text('ورزش صبحگاهی'), findsOneWidget);
     expect(find.text('آب خوردن'), findsOneWidget);
     // Today's cell sits next to the name; the numeric habit shows amounts.
-    expect(find.text('۶'), findsOneWidget);
+    expect(find.bySemanticsLabel('آب خوردن، امروز: ۶ لیوان'), findsOneWidget);
 
     final today = find.bySemanticsLabel(
       'مطالعهٔ ۳۰ دقیقه، امروز: در بازهٔ انجام‌شده',
@@ -149,6 +149,10 @@ void main() {
     expect(api.calls.last.$3, {'value': 1.0, 'skip': false});
     final habit = controller.all[1];
     expect(habit.entries[epochDay(now)]?.value, 1);
+    final inset = find.byKey(ValueKey('habit-today-inset-${habit.id}'));
+    final raised = find.byKey(ValueKey('habit-today-raised-${habit.id}'));
+    expect(inset, findsOneWidget);
+    expect(raised, findsNothing);
 
     // done → not done → skipped → unknown.
     for (final expected in ['انجام نشد', 'رد شد', 'در بازهٔ انجام‌شده']) {
@@ -156,6 +160,11 @@ void main() {
         find.bySemanticsLabel(RegExp('^مطالعهٔ ۳۰ دقیقه، امروز')),
       );
       await tester.pumpAndSettle();
+      if (expected == 'انجام نشد') {
+        expect(raised, findsOneWidget);
+        expect(inset, findsNothing);
+      }
+
       expect(
         find.bySemanticsLabel('مطالعهٔ ۳۰ دقیقه، امروز: $expected'),
         findsOneWidget,
@@ -163,6 +172,150 @@ void main() {
     }
     expect(api.calls.last.$1, 'DELETE');
   });
+
+  testWidgets(
+    'scrolling history keeps check-ins attached to their actual dates',
+    (tester) async {
+      final api = seeded();
+      final controller = await pump(tester, api);
+      final habit = controller.all.last;
+      final pastDay = today - 20;
+      Finder cellFor(int day) => find.byWidgetPredicate(
+        (widget) =>
+            widget is CheckCell &&
+            widget.habit.id == habit.id &&
+            widget.day == day,
+      );
+      expect(find.byKey(const ValueKey('habit-history-range')), findsNothing);
+      expect(find.byTooltip('نمایش ۷ روز'), findsNothing);
+      expect(find.byTooltip('نمایش ۱۴ روز'), findsNothing);
+      expect(find.byTooltip('نمایش ۳۰ روز'), findsNothing);
+      final history = tester.widget<ListView>(
+        find.byKey(ValueKey('habit-history-${habit.id}')),
+      );
+      expect(history.childrenDelegate.estimatedChildCount, 29);
+      final scroll = history.controller!;
+      scroll.jumpTo((today - pastDay - 1) * habitCellWidth);
+      await tester.pumpAndSettle();
+      await tester.tap(cellFor(pastDay));
+      await tester.pumpAndSettle();
+      expect(api.calls.last.$2, endsWith('/entries/${dayKey(pastDay)}'));
+      expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
+
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      scroll.jumpTo((today - pastDay - 1) * habitCellWidth);
+      await tester.pumpAndSettle();
+      final cell = tester.widget<CheckCell>(cellFor(pastDay));
+      expect(cell.stats.counts(pastDay), isTrue);
+      expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('history scrolls together while names remain visible at 320px', (
+    tester,
+  ) async {
+    final controller = await pump(tester, seeded(), size: const Size(320, 700));
+    final name = find.text('ورزش صبحگاهی');
+    final nameBounds = tester.getRect(name);
+    final todayCell = find.byKey(
+      ValueKey('${controller.all.first.id}-${dayKey(today)}'),
+    );
+    final todayBounds = tester.getRect(todayCell);
+    expect(todayBounds.size, const Size(48, 48));
+    final nextToday = find.byKey(
+      ValueKey('${controller.all[1].id}-${dayKey(today)}'),
+    );
+    expect(tester.getRect(nextToday).top - todayBounds.bottom, 4);
+    expect(find.widgetWithText(TextButton, 'امروز'), findsNothing);
+    final history = find.byKey(
+      ValueKey('habit-history-${controller.all.first.id}'),
+    );
+    await tester.drag(history, const Offset(160, 0));
+    await tester.pumpAndSettle();
+    final offset = tester.widget<ListView>(history).controller!.offset;
+    expect(offset, greaterThan(0));
+    final header = tester.widget<ListView>(
+      find.byKey(const ValueKey('habit-history-header')),
+    );
+    expect(header.controller!.offset, closeTo(offset, 0.1));
+    for (final habit in controller.all) {
+      final row = tester.widget<ListView>(
+        find.byKey(ValueKey('habit-history-${habit.id}')),
+      );
+      expect(row.controller!.offset, closeTo(offset, 0.1));
+    }
+    expect(tester.getRect(name), nameBounds);
+    expect(tester.getRect(todayCell), todayBounds);
+    expect(todayCell.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('history controls move dated columns and return to today', (
+    tester,
+  ) async {
+    final api = seeded();
+    final controller = await pump(tester, api, size: const Size(320, 700));
+    final history = find.byKey(
+      ValueKey('habit-history-${controller.all.first.id}'),
+    );
+    ScrollController scroll() => tester.widget<ListView>(history).controller!;
+    final originalPeriod = tester
+        .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
+        .data;
+    await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
+    await tester.pumpAndSettle();
+    expect(scroll().offset, closeTo(7 * habitCellWidth, .1));
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
+          .data,
+      isNot(originalPeriod),
+    );
+    final before = api.calls.length;
+    await tester.tap(find.byTooltip('روزهای جدیدتر'));
+    await tester.pumpAndSettle();
+    expect(scroll().offset, 0);
+    await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'امروز'));
+    await tester.pumpAndSettle();
+    expect(scroll().offset, 0);
+    expect(api.calls.length, before);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'compact well wraps its content and fixes streaks opposite names',
+    (tester) async {
+      final controller = await pump(
+        tester,
+        seeded(),
+        size: const Size(1100, 900),
+      );
+      final well = tester.renderObject<RenderSliver>(
+        find.byKey(const ValueKey('habit-history-well')),
+      );
+      expect(well.geometry!.scrollExtent, lessThan(400));
+      final habit = controller.all.first;
+      final row = find.byWidgetPredicate(
+        (widget) => widget is HabitRow && widget.habit.id == habit.id,
+      );
+      expect(tester.getSize(row).height, 52);
+      final streak = tester.getRect(
+        find.byKey(ValueKey('habit-streak-${habit.id}')),
+      );
+      final history = tester.getRect(
+        find.byKey(ValueKey('habit-history-${habit.id}')),
+      );
+      final name = tester.getRect(find.text(habit.name));
+      expect(streak.right, lessThanOrEqualTo(history.left));
+      expect(history.right, lessThanOrEqualTo(name.left));
+      expect(streak.center.dy, closeTo(name.center.dy, 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('the shell offers habits as a destination', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -198,9 +351,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('عادت‌ها'));
+    await tester.tap(find.byKey(const ValueKey('approved-nav-4')));
     await tester.pumpAndSettle();
     expect(find.byType(HabitsView), findsOneWidget);
+    expect(find.byKey(const ValueKey('habit-history-range')), findsNothing);
+    expect(find.byTooltip('نمایش و ترتیب'), findsOneWidget);
     expect(find.text('ورزش صبحگاهی'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -305,7 +460,7 @@ void main() {
         captureKey: captureKey,
       );
       expect(tester.takeException(), isNull);
-      // Every day cell is a full touch target.
+      // Date history scrolls independently; every day retains a 48px target.
       final cell = tester.getSize(find.byType(CheckCell).first);
       expect(cell.width, greaterThanOrEqualTo(48));
       expect(cell.height, greaterThanOrEqualTo(48));

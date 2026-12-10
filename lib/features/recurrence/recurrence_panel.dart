@@ -101,9 +101,7 @@ class _RecurrencePanelState extends State<RecurrencePanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('رد کردن این نوبت؟'),
-        content: const Text(
-          'نوبت بعد ساخته می‌شود؛ این نوبت امتیاز انجام نمی‌گیرد.',
-        ),
+        content: const Text('نوبت بعد ساخته می‌شود و این نوبت رد می‌شود.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

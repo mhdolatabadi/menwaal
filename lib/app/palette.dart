@@ -80,6 +80,162 @@ class MenvalPalette {
   MenvalColors of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
+  /// Approved tactile stone/charcoal surfaces: restrained in light mode,
+  /// with only one warm primary action accent in dark mode.
+  static const stone = MenvalPalette(
+    name: 'stone',
+    light: MenvalColors(
+      primary: Color(0xFF5A564E),
+      onPrimary: Color(0xFFFFFDFA),
+      primaryContainer: Color(0xFFEAE5E0),
+      onPrimaryContainer: Color(0xFF34332F),
+      accent: Color(0xFF5A564E),
+      surface: Color(0xFFF2EEEB),
+      onSurface: Color(0xFF34332F),
+      onSurfaceVariant: Color(0xFF6C6962),
+      containerLowest: Color(0xFFFFFFFF),
+      containerLow: Color(0xFFF5F2EF),
+      container: Color(0xFFF0EDEA),
+      containerHigh: Color(0xFFEAE7E3),
+      containerHighest: Color(0xFFE3DFDB),
+      outline: Color(0xFFA7A49F),
+      outlineVariant: Color(0xFFD1CBC3),
+      overdue: Color(0xFFA3544C),
+      priorities: [
+        Color(0xFFA3544C),
+        Color(0xFF8F7861),
+        Color(0xFF636763),
+        Color(0xFF747570),
+      ],
+      softGround: Color(0xFFF1EDE9),
+      softLight: Color(0xFFFFFFFF),
+      softShade: Color(0xFFD2CCC6),
+    ),
+    dark: MenvalColors(
+      primary: Color(0xFFDCDDDC),
+      onPrimary: Color(0xFF2B2C2D),
+      primaryContainer: Color(0xFF262728),
+      onPrimaryContainer: Color(0xFFF0F0EE),
+      accent: Color(0xFFDCDDDC),
+      surface: Color(0xFF313233),
+      onSurface: Color(0xFFF0F0EE),
+      onSurfaceVariant: Color(0xFFBDBFBE),
+      containerLowest: Color(0xFF202122),
+      containerLow: Color(0xFF262728),
+      container: Color(0xFF313233),
+      containerHigh: Color(0xFF393A3B),
+      containerHighest: Color(0xFF424344),
+      outline: Color(0xFF7D8081),
+      outlineVariant: Color(0xFF535657),
+      overdue: Color(0xFFE49B8F),
+      priorities: [
+        Color(0xFFE49B8F),
+        Color(0xFFD2B082),
+        Color(0xFFAAAEB4),
+        Color(0xFF747981),
+      ],
+      softGround: Color(0xFF2B2C2D),
+      softLight: Color(0xFF424344),
+      softShade: Color(0xFF202122),
+    ),
+  );
+
+  static final pomegranate = MenvalPalette(
+    name: 'pomegranate',
+    light: _tinted(
+      ground: const Color(0xFFF4E8E9),
+      ink: const Color(0xFF3D1C27),
+      muted: const Color(0xFF704B56),
+      primary: const Color(0xFF795015),
+    ),
+    dark: _tinted(
+      ground: const Color(0xFF321C24),
+      ink: const Color(0xFFF7E8EA),
+      muted: const Color(0xFFDABCC3),
+      primary: const Color(0xFFEAC875),
+      dark: true,
+    ),
+  );
+
+  static final navy = MenvalPalette(
+    name: 'navy',
+    light: _tinted(
+      ground: const Color(0xFFE8EDF6),
+      ink: const Color(0xFF1E2D48),
+      muted: const Color(0xFF4F5C72),
+      primary: const Color(0xFF3D580A),
+    ),
+    dark: _tinted(
+      ground: const Color(0xFF19253B),
+      ink: const Color(0xFFECF1FA),
+      muted: const Color(0xFFBAC6DA),
+      primary: const Color(0xFFC9F560),
+      dark: true,
+    ),
+  );
+
+  static final graphite = MenvalPalette(
+    name: 'graphite',
+    light: _tinted(
+      ground: const Color(0xFFEEEFF0),
+      ink: const Color(0xFF28292B),
+      muted: const Color(0xFF515458),
+      primary: const Color(0xFF795410),
+    ),
+    dark: _tinted(
+      ground: const Color(0xFF303236),
+      ink: const Color(0xFFF0F1F2),
+      muted: const Color(0xFFCBCDD1),
+      primary: const Color(0xFFEAC875),
+      dark: true,
+    ),
+  );
+
+  static final choices = List<MenvalPalette>.unmodifiable([
+    stone,
+    pomegranate,
+    navy,
+    graphite,
+  ]);
+
+  static MenvalColors _tinted({
+    required Color ground,
+    required Color ink,
+    required Color muted,
+    required Color primary,
+    bool dark = false,
+  }) {
+    final semantics = dark ? stone.dark : stone.light;
+    Color tint(Color toward, double amount) =>
+        Color.lerp(ground, toward, amount)!;
+    final shade = tint(Colors.black, dark ? .40 : .17);
+    final highlight = tint(Colors.white, dark ? .13 : .85);
+    final inset = Color.lerp(ground, shade, .38)!;
+    final surface = Color.lerp(ground, highlight, .25)!;
+    return MenvalColors(
+      primary: primary,
+      onPrimary: dark ? ground : Colors.white,
+      primaryContainer: inset,
+      onPrimaryContainer: ink,
+      accent: primary,
+      surface: surface,
+      onSurface: ink,
+      onSurfaceVariant: muted,
+      containerLowest: dark ? shade : highlight,
+      containerLow: surface,
+      container: ground,
+      containerHigh: tint(ink, .06),
+      containerHighest: tint(ink, .11),
+      outline: tint(ink, .53),
+      outlineVariant: tint(ink, .22),
+      overdue: dark ? const Color(0xFFFFB0A6) : const Color(0xFF953930),
+      priorities: semantics.priorities,
+      softGround: ground,
+      softLight: highlight,
+      softShade: shade,
+    );
+  }
+
   /// White and teal by day; near-black and lime by night.
   static const calm = MenvalPalette(
     name: 'calm',
@@ -148,7 +304,7 @@ class MenvalPaletteColors extends ThemeExtension<MenvalPaletteColors> {
 
   static MenvalColors of(BuildContext context) =>
       Theme.of(context).extension<MenvalPaletteColors>()?.colors ??
-      MenvalPalette.calm.of(Theme.of(context).brightness);
+      MenvalPalette.stone.of(Theme.of(context).brightness);
 
   @override
   MenvalPaletteColors copyWith({MenvalColors? colors}) =>

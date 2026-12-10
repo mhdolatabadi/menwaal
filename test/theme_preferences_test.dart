@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:menval/app/app_theme.dart';
+import 'package:menval/app/palette.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/core/calendar/calendar_settings_dialog.dart';
 import 'package:menval/core/settings/theme_preferences.dart';
@@ -26,16 +27,21 @@ void main() {
     addTearDown(preferences.dispose);
     expect(preferences.mode, ThemeMode.system);
     await preferences.setMode(ThemeMode.dark);
+    await preferences.setPalette(MenvalPalette.navy);
+    expect(store.values['theme_palette'], 'navy');
     expect(store.values['theme_mode'], 'dark');
     final restored = ThemePreferences(store: store);
     addTearDown(restored.dispose);
     await restored.load();
     expect(restored.mode, ThemeMode.dark);
+    expect(restored.palette, MenvalPalette.navy);
     store.values['theme_mode'] = 'invalid';
+    store.values['theme_palette'] = 'invalid';
     final fallback = ThemePreferences(store: store);
     addTearDown(fallback.dispose);
     await fallback.load();
     expect(fallback.mode, ThemeMode.system);
+    expect(fallback.palette, MenvalPalette.stone);
   });
 
   test('late storage read cannot overwrite an explicit choice', () async {

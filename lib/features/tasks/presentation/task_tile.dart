@@ -1,7 +1,9 @@
 import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/app/motion.dart';
+import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/date_labels.dart';
@@ -35,6 +37,7 @@ class TaskTile extends StatelessWidget {
     this.tag,
     this.labels = const [],
     this.showToday = true,
+    this.showDue = true,
     this.dense = false,
   });
 
@@ -76,6 +79,9 @@ class TaskTile extends StatelessWidget {
   /// time or duration still shows.
   final bool showToday;
 
+  /// On a clock lane the due time belongs to its rail, not repeated in a pill.
+  final bool showDue;
+
   /// Tighter rows for the soft «امروز» well; the check keeps its 48 target.
   final bool dense;
 
@@ -83,9 +89,92 @@ class TaskTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final done = task.isCompleted;
-    final firstLine = descriptionPreview(task.description);
     final checklist = parseChecklist(task.description);
-    final dated = task.due != null || task.deadline != null;
+    final dated = (showDue && task.due != null) || task.deadline != null;
+    if (dense &&
+        !task.hasSubtasks &&
+        checklist.isEmpty &&
+        task.deadline == null &&
+        tag == null &&
+        labels.isEmpty &&
+        !stamped) {
+      final due = task.due;
+      final current = DateTime.now();
+      final quietToday =
+          !showToday && due != null && daysBetween(current, due.day) == 0;
+      final dueLabel = due == null || !showDue
+          ? ''
+          : [
+              if (!quietToday)
+                relativeDay(due.day, CalendarScope.of(context), today: current),
+              if (due.isTimed) formatTime(due.localTime!),
+            ].join(' · ');
+      final overdue = due?.isOverdue(current) == true && !done;
+      return Semantics(
+        selected: selected,
+        child: Material(
+          color: selected
+              ? theme.colorScheme.primaryContainer
+              : Colors.transparent,
+          child: PressDepth(
+            child: InkWell(
+              onTap: onOpen,
+              onLongPress: onLongPress,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: 2 + subtaskIndent * depth,
+                  end: 10,
+                  top: 2,
+                  bottom: 2,
+                ),
+                child: Row(
+                  children: [
+                    ?leading,
+                    _PriorityCheck(task: task, onToggle: onToggle),
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          decoration: done ? TextDecoration.lineThrough : null,
+                          color: done
+                              ? theme.colorScheme.onSurfaceVariant
+                              : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (dueLabel.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Semantics(
+                          label: '${overdue ? 'دیرشده، ' : ''}موعد: $dueLabel',
+                          excludeSemantics: true,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 96),
+                            child: Text(
+                              dueLabel,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: overdue
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ?trailing,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final row = InkWell(
       onTap: onOpen,
       onLongPress: onLongPress,
@@ -106,13 +195,13 @@ class TaskTile extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: dense ? 6 : 12),
+                padding: EdgeInsets.symmetric(vertical: dense ? 4 : 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       task.title,
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         decoration: done ? TextDecoration.lineThrough : null,
@@ -121,17 +210,6 @@ class TaskTile extends StatelessWidget {
                             : theme.colorScheme.onSurface,
                       ),
                     ),
-                    if (firstLine.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        firstLine,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                     if (stamped) ...[
                       const SizedBox(height: 4),
                       const _DoneStamp(),
@@ -159,7 +237,11 @@ class TaskTile extends StatelessWidget {
                               total: checklist.length,
                             ),
                           if (dated)
-                            TaskDateLabels(task: task, showToday: showToday),
+                            TaskDateLabels(
+                              task: task,
+                              showToday: showToday,
+                              showDue: showDue,
+                            ),
                           ?tag,
                           for (final label in labels) LabelTag(label: label),
                         ],
@@ -207,7 +289,7 @@ class TaskTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            row,
+            PressDepth(child: row),
             if (divider)
               Padding(
                 padding: EdgeInsetsDirectional.only(
@@ -347,11 +429,13 @@ class TaskDateLabels extends StatelessWidget {
     required this.task,
     this.now,
     this.showToday = true,
+    this.showDue = true,
   });
 
   final Task task;
   final DateTime? now;
   final bool showToday;
+  final bool showDue;
 
   @override
   Widget build(BuildContext context) {
@@ -428,6 +512,7 @@ class TaskDateLabels extends StatelessWidget {
       spacing: 12,
       children: [
         if (due != null &&
+            showDue &&
             !(quietToday && !due.isTimed && task.durationMinutes == null))
           label(
             due.isTimed ? Icons.schedule : Icons.event,
@@ -472,70 +557,18 @@ class _PriorityCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = task.priority.colorIn(context);
-    final done = task.isCompleted;
     final priority = task.priority == TaskPriority.p4
         ? ''
         : '، ${task.priority.label}';
-    return Semantics(
-      checked: done,
-      label: done
+    return MenvalCheckbox(
+      value: task.isCompleted,
+      label: task.isCompleted
           ? 'برگرداندن «${task.title}»$priority'
           : 'انجام «${task.title}»$priority',
-      child: InkResponse(
-        onTap: onToggle,
-        radius: 24,
-        child: SizedBox.square(
-          dimension: 48,
-          child: Center(
-            child: AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 150),
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done
-                    ? color
-                    : color.withValues(
-                        alpha: task.priority == TaskPriority.p4 ? 0 : 0.12,
-                      ),
-                border: Border.all(color: color, width: 2),
-              ),
-              // The check pops in rather than appearing.
-              child: AnimatedSwitcher(
-                duration: Motion.of(context, Motion.quick),
-                transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutBack,
-                  ),
-                  child: child,
-                ),
-                child: done
-                    ? Icon(
-                        Icons.check,
-                        key: const ValueKey('checked'),
-                        size: 14,
-                        // Dark fills take the light ink, light fills the dark.
-                        color:
-                            ThemeData.estimateBrightnessForColor(color) ==
-                                Brightness.dark
-                            ? (theme.brightness == Brightness.dark
-                                  ? theme.colorScheme.onSurface
-                                  : theme.colorScheme.surface)
-                            : (theme.brightness == Brightness.dark
-                                  ? theme.colorScheme.surface
-                                  : theme.colorScheme.onSurface),
-                      )
-                    : const SizedBox.shrink(key: ValueKey('open')),
-              ),
-            ),
-          ),
-        ),
-      ),
+      activeColor: task.priority == TaskPriority.p4
+          ? null
+          : task.priority.colorIn(context),
+      onChanged: (_) => onToggle(),
     );
   }
 }

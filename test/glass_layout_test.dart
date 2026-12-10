@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:menval/core/settings/start_view.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,6 +13,7 @@ import 'package:menval/features/home/home_screen.dart';
 import 'package:menval/features/projects/application/projects_controller.dart';
 import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/data/task.dart';
+import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 
 import 'support/fake_projects_api.dart';
@@ -92,6 +94,7 @@ void main() {
               child: child!,
             ),
             home: HomeScreen(
+              startView: StartView(value: StartView.inbox),
               email: 'demo@example.com',
               projects: projects,
               tasksApi: api,
@@ -104,64 +107,92 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       if (layout.$1 == 'landscape-ime') {
-        await tester.enterText(find.byType(TextField), 'پیش‌نویس محفوظ');
+        await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('inline-task-title')),
+          'پیش‌نویس محفوظ',
+        );
         tester.view.viewInsets = const FakeViewPadding(bottom: 160);
         await tester.pumpAndSettle();
         expect(find.text('پیش‌نویس محفوظ'), findsOneWidget);
         expect(tester.takeException(), isNull);
+        tester.view.viewInsets = const FakeViewPadding();
+        await tester.tap(find.byTooltip('بستن افزودن کار'));
+        await tester.pumpAndSettle();
       }
       // Panels never nest.
       expect(
         find.descendant(of: find.byType(Panel), matching: find.byType(Panel)),
         findsNothing,
       );
+      final taskList = find
+          .descendant(
+            of: find.byType(ProjectTasksView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       if (layout.$1 != 'landscape-ime') {
         // The bar names the project wherever the list is.
         expect(find.text('صندوق ورودی'), findsWidgets);
         // The last task scrolls clear of the capture bar.
         final last = find.text('خرید نان');
-        await tester.scrollUntilVisible(
-          last,
-          80,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.scrollUntilVisible(last, 80, scrollable: taskList);
+        await tester.drag(taskList, const Offset(0, -400));
         await tester.pumpAndSettle();
+        final lastRect = tester.getRect(last);
+        final compact = layout.$2.width < sidebarBreakpoint;
         final capture = tester.getRect(
-          find.ancestor(
-            of: find.byType(TextField),
-            matching: find.byType(Panel),
-          ),
+          compact
+              ? find.byKey(const ValueKey('menval-create-fab'))
+              : find.byTooltip('کار جدید'),
         );
-        expect(tester.getRect(last).bottom, lessThanOrEqualTo(capture.top));
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
+        if (compact) {
+          expect(lastRect.bottom, lessThanOrEqualTo(capture.top));
+        } else {
+          expect(lastRect.overlaps(capture), isFalse);
+          expect(lastRect.bottom, lessThanOrEqualTo(layout.$2.height));
+        }
+        expect(last.hitTestable(), findsOneWidget);
+        await tester.drag(taskList, const Offset(0, 800));
         await tester.pumpAndSettle();
+      }
+      if (layout.$2.width >= sidebarBreakpoint) {
+        expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
       }
       await _capture(tester, captureKey, layout.$1);
       if (layout.$1 == 'landscape-ime') {
         await tester.scrollUntilVisible(
           find.text('ادامهٔ مطالعهٔ کتاب'),
           60,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: taskList,
         );
         await tester.pumpAndSettle();
         await _capture(tester, captureKey, '${layout.$1}-tasks');
       }
+      await tester.ensureVisible(find.text('ادامهٔ مطالعهٔ کتاب'));
       await tester.tap(find.text('ادامهٔ مطالعهٔ کتاب'));
       await tester.pumpAndSettle();
       expect(find.byType(TaskDetailEditor), findsOneWidget);
       expect(tester.takeException(), isNull);
       if (layout.$1 == 'phone-dark-large') {
-        for (final priority in TaskPriority.values) {
-          final segment = find.byTooltip(priority.label);
-          await tester.ensureVisible(segment);
-          final size = tester.getRect(segment).size;
-          expect(size.width, greaterThanOrEqualTo(48));
-          expect(size.height, greaterThanOrEqualTo(48));
-        }
-        await tester.ensureVisible(find.byTooltip(TaskPriority.p2.label));
+        final picker = find.byType(PopupMenuButton<TaskPriority>);
+        await tester.ensureVisible(picker);
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip(TaskPriority.p2.label));
+        final trigger = tester.getSize(picker);
+        expect(trigger.width, greaterThanOrEqualTo(48));
+        expect(trigger.height, greaterThanOrEqualTo(48));
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        for (final priority in TaskPriority.values) {
+          final option = find.widgetWithText(
+            PopupMenuItem<TaskPriority>,
+            priority.label,
+          );
+          expect(tester.getSize(option).height, greaterThanOrEqualTo(48));
+        }
+        await tester.tap(find.text(TaskPriority.p2.label));
+        await tester.pumpAndSettle();
       }
       await tester.ensureVisible(find.text('ذخیره'));
       await tester.pumpAndSettle();
@@ -180,27 +211,33 @@ void main() {
       expect(find.byType(TaskDetailEditor), findsNothing);
       expect(tester.takeException(), isNull);
       // Today and focus lay out without overflow too.
-      final phoneNav = find.byType(NavigationBar).evaluate().isNotEmpty;
-      final rail = find.byType(NavigationRail).evaluate().isNotEmpty;
-      Finder destination(String label) => phoneNav
-          ? find.widgetWithText(NavigationDestination, label)
-          : find.descendant(
-              of: find.byType(NavigationRail),
-              matching: find.text(label),
-            );
-      await tester.tap(
-        phoneNav || rail
-            ? destination('امروز')
-            : find.byKey(const ValueKey('view-today')),
-      );
+      final compact = layout.$2.width < sidebarBreakpoint;
+      if (compact) {
+        await tester.tap(find.byKey(const ValueKey('approved-nav-0')));
+      } else {
+        await tester.tap(find.byKey(const ValueKey('desktop-nav-0')));
+      }
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _capture(tester, captureKey, '${layout.$1}-today');
-      await tester.tap(
-        phoneNav || rail
-            ? destination('تمرکز')
-            : find.widgetWithText(ListTile, 'تمرکز').first,
+      if (compact) {
+        await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
+      } else {
+        await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+      }
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(ListTile, 'تمرکز'),
+        80,
+        scrollable: find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'تمرکز'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _capture(tester, captureKey, '${layout.$1}-focus');

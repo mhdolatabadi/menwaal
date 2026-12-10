@@ -6,6 +6,7 @@ import 'package:menval/core/api/api_client.dart';
 import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 
 import 'support/fake_tasks_api.dart';
 
@@ -223,17 +224,21 @@ void main() {
     expect(api.byTitle('Urgent').priority, TaskPriority.p1);
   });
 
-  testWidgets('completing offers undo', (tester) async {
+  testWidgets('completion is silent and tasks can still be reopened', (
+    tester,
+  ) async {
     api.seed('p1', 'A');
     await pumpView(tester);
 
     await tester.tap(find.bySemanticsLabel('انجام «A»'));
     await tester.pumpAndSettle();
 
-    expect(find.text('«A» انجام شد.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(api.byTitle('A').isCompleted, isTrue);
 
-    await tester.tap(find.text('برگرداندن'));
+    await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('برگرداندن «A»'));
     await tester.pumpAndSettle();
 
     expect(api.byTitle('A').isCompleted, isFalse);
@@ -259,18 +264,24 @@ void main() {
   testWidgets('the detail sheet edits, moves and deletes with undo', (
     tester,
   ) async {
-    api.seed('p1', 'A');
+    final a = api.seed('p1', 'A');
+    await api.updateTask('token', a.id, const TaskDraft(description: 'جزئیات'));
     api.seed('p1', 'B');
     await pumpView(tester);
 
     await tester.tap(find.text('A'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('task-title')), 'A2');
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'توضیحات'),
-      'جزئیات',
+    expect(find.widgetWithText(TextFormField, 'توضیحات'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PriorityPicker),
+        matching: find.byType(PopupMenuButton<TaskPriority>),
+      ),
     );
-    await tester.tap(find.byTooltip('اولویت ۲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TaskPriority.p2.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
 

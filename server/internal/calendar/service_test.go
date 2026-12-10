@@ -152,3 +152,33 @@ func TestRevokedRefreshStopsFurtherProviderCalls(t *testing.T) {
 		t.Fatal("reconnect state", repo.c, e)
 	}
 }
+
+func TestRefreshCannotElevateWriteConsentAndClearsDowngradedGrant(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		consented  bool
+		scope      string
+		wantWrites bool
+	}{
+		{"unrequested provider scope", false, EventsWriteScope, false},
+		{"retained access", true, EventsWriteScope, true},
+		{"downgraded access", true, EventsScope, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			old := currentToken()
+			old.WriteAuthorized = tc.consented
+			s, repo := fixtureService(t, old)
+			s.Provider = testProvider{refresh: func(token Token) (Token, error) {
+				token.Scope = ListScope + " " + tc.scope
+				return token, nil
+			}}
+			if _, err := s.refresh(context.Background(), repo.c, old); err != nil {
+				t.Fatal(err)
+			}
+			saved, err := s.token(repo.c)
+			if err != nil || saved.WriteAuthorized != tc.wantWrites {
+				t.Fatalf("write consent=%v err=%v", saved.WriteAuthorized, err)
+			}
+		})
+	}
+}

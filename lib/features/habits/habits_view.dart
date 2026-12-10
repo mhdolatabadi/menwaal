@@ -3,7 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:menval/app/soft.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/app/spacing.dart';
+import 'package:menval/app/press_depth.dart';
+import 'package:menval/app/palette.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/core/calendar/date_labels.dart';
@@ -12,21 +15,31 @@ import 'package:menval/core/text/persian_digits.dart';
 import 'package:menval/features/habits/habit.dart';
 import 'package:menval/features/habits/habit_detail.dart';
 import 'package:menval/features/habits/habit_editor.dart';
+import 'package:menval/features/habits/loop_import_dialog.dart';
 import 'package:menval/features/habits/habit_stats.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 
 /// Width of one day column; also its touch target.
 const habitCellWidth = 48.0;
-const _rowHeight = 60.0;
-const _maxWidth = 760.0;
+const _rowHeight = 52.0;
+const _maxWidth = 1160.0;
+const _streakWidth = 40.0;
 
-/// Loop Habit Tracker's main screen: every habit with its strength ring and
-/// a checkmark grid of the most recent days, today first.
+/// Compact habit history. Names remain visible while date columns scroll.
+/// Each column is an actual local calendar day, with today first in RTL.
 class HabitsView extends StatefulWidget {
-  const HabitsView({super.key, required this.controller, this.onQuickAdd});
+  const HabitsView({
+    super.key,
+    required this.controller,
+    this.onQuickAdd,
+    this.embedded = false,
+  });
 
   final HabitsController controller;
   final VoidCallback? onQuickAdd;
+
+  /// The shared shell provides the title, navigation and creation FAB.
+  final bool embedded;
 
   @override
   State<HabitsView> createState() => _HabitsViewState();
@@ -34,6 +47,31 @@ class HabitsView extends StatefulWidget {
 
 class _HabitsViewState extends State<HabitsView> {
   HabitsController get _c => widget.controller;
+  double _historyOffset = 0;
+  bool _syncingHistory = false;
+  final _historyControllers = <String, ScrollController>{};
+
+  ScrollController _historyController(String key) =>
+      _historyControllers.putIfAbsent(key, () {
+        final controller = ScrollController(
+          initialScrollOffset: _historyOffset,
+        );
+        controller.addListener(() {
+          if (_syncingHistory || !controller.hasClients) return;
+          _syncingHistory = true;
+          _historyOffset = controller.offset;
+          for (final other in _historyControllers.values) {
+            if (identical(other, controller) || !other.hasClients) continue;
+            final offset = _historyOffset.clamp(
+              other.position.minScrollExtent,
+              other.position.maxScrollExtent,
+            );
+            if (other.offset != offset) other.jumpTo(offset);
+          }
+          _syncingHistory = false;
+        });
+        return controller;
+      });
 
   @override
   void initState() {
@@ -54,6 +92,9 @@ class _HabitsViewState extends State<HabitsView> {
   @override
   void dispose() {
     _c.message.removeListener(_showMessage);
+    for (final controller in _historyControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -85,56 +126,76 @@ class _HabitsViewState extends State<HabitsView> {
           builder: (context, constraints) {
             final width = min(constraints.maxWidth, _maxWidth);
             final inset = (constraints.maxWidth - width) / 2;
-            // Name and ring keep at least 150, so a two-word name stays on
-            // one line; the rest, less the end gutter, becomes day columns.
-            // Rows and the day header grow with the user's text size.
+            final compact = width < 600;
+            final gutter = compact ? 12.0 : 16.0;
+            final wellPadding = compact ? 6.0 : 8.0;
+            final rowGap = compact ? 2.0 : 4.0;
             final scaler = MediaQuery.textScalerOf(context);
-            final rowHeight = max(_rowHeight, scaler.scale(16) * 2.6 + 12);
-            final headerHeight = max(48.0, scaler.scale(12) * 3.2 + 8);
-            final columns =
-                ((width - Space.sm - 150 - 2 * (Space.gutter - 2)) /
-                        habitCellWidth)
-                    .floor()
-                    .clamp(1, 7);
+            final rowHeight = max(
+              compact ? habitCellWidth : _rowHeight,
+              scaler.scale(14) * 2 + 12,
+            );
+            final headerHeight = max(
+              compact ? 42.0 : 52.0,
+              scaler.scale(12) * (compact ? 2.8 : 3.2) + (compact ? 6 : 8),
+            );
+            final nameWidth = width >= 700 ? 140.0 : (compact ? 104.0 : 112.0);
+            // Recent dated history stays available at every screen width.
+            // Scroll to older days without adding range controls to the page.
+            const columns = 30;
+            const cellWidth = habitCellWidth;
             final list = CustomScrollView(
               slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  backgroundColor: Soft.ground(context),
-                  title: const Text('عادت‌ها'),
-                  actions: [
-                    if (widget.onQuickAdd != null)
-                      IconButton(
-                        tooltip: 'افزودن کار',
-                        onPressed: widget.onQuickAdd,
-                        icon: const Icon(Icons.add_task_rounded),
-                      ),
-                    _FilterMenu(controller: _c),
-                  ],
-                ),
-                if (habits.isNotEmpty)
+                if (!widget.embedded)
+                  SliverAppBar(
+                    pinned: true,
+                    backgroundColor: Soft.ground(context),
+                    title: const Text('عادت‌ها'),
+                    actions: [
+                      if (widget.onQuickAdd != null)
+                        IconButton(
+                          tooltip: 'افزودن کار',
+                          onPressed: widget.onQuickAdd,
+                          icon: const Icon(Icons.add_task_rounded),
+                        ),
+                      _FilterMenu(controller: _c),
+                    ],
+                  ),
+                if (widget.embedded && habits.isEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      inset + Space.gutter - 2,
-                      Space.xs,
-                      inset + Space.gutter - 2,
-                      Space.md,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: inset + gutter),
                     sliver: SliverToBoxAdapter(
-                      child: _Summary(controller: _c, habits: habits),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _FilterMenu(controller: _c),
+                      ),
                     ),
                   ),
                 if (habits.isNotEmpty)
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _DayHeader(
-                      height: headerHeight,
-                      today: _c.today,
-                      columns: columns,
-                      inset: inset,
-                      settings: CalendarScope.of(context),
-                      theme: Theme.of(context),
-                      ground: Soft.ground(context),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      inset + gutter,
+                      0,
+                      inset + gutter,
+                      compact ? 6 : 12,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: _HistoryNavigation(
+                        controller: _historyController('header'),
+                        today: _c.today,
+                        columns: columns,
+                        viewportWidth:
+                            width -
+                            2 * (gutter + wellPadding) -
+                            nameWidth -
+                            _streakWidth -
+                            cellWidth,
+                        compact: compact,
+                        settings: CalendarScope.of(context),
+                        action: widget.embedded
+                            ? _FilterMenu(controller: _c)
+                            : null,
+                      ),
                     ),
                   ),
                 if (_c.loading && _c.all.isEmpty)
@@ -162,59 +223,102 @@ class _HabitsViewState extends State<HabitsView> {
                       text: _c.all.isEmpty
                           ? 'هنوز عادتی نساخته‌اید.'
                           : 'عادت فعالی ندارید.',
-                      action: FilledButton.icon(
-                        onPressed: _add,
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('عادت تازه'),
-                      ),
+                      action: widget.embedded
+                          ? const SizedBox.shrink()
+                          : FilledButton.icon(
+                              onPressed: _add,
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('عادت تازه'),
+                            ),
                     ),
                   )
                 else
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
-                      inset + Space.gutter - 2,
+                      inset + gutter,
                       0,
-                      inset + Space.gutter - 2,
+                      inset + gutter,
                       96,
                     ),
-                    // The rows sit in one well on the soft ground.
                     sliver: DecoratedSliver(
-                      decoration: Soft.wellDecoration(context),
-                      sliver: SliverReorderableList(
-                        itemCount: habits.length,
-                        onReorderItem: (from, to) {
-                          final habit = habits[from];
-                          final shown = [...habits]..removeAt(from);
-                          final rest = [..._c.all]..remove(habit);
-                          // Map the visible slot onto the full manual order,
-                          // which may hold hidden archived habits.
-                          final index = to < shown.length
-                              ? rest.indexOf(shown[to])
-                              : rest.indexOf(shown.last) + 1;
-                          _c.reorder(habit, index);
-                        },
-                        itemBuilder: (context, i) {
-                          final habit = habits[i];
-                          final row = HabitRow(
-                            key: ValueKey(habit.id),
-                            habit: habit,
-                            stats: _c.stats(habit),
-                            columns: columns,
-                            height: rowHeight,
-                            controller: _c,
-                            divider: i != habits.length - 1,
-                          );
-                          return _c.sort == HabitSort.manual
-                              ? ReorderableDelayedDragStartListener(
+                      key: const ValueKey('habit-history-well'),
+                      decoration: _HabitWellDecoration(
+                        ground: Soft.inset(context),
+                        palette: MenvalPaletteColors.of(context),
+                      ),
+                      sliver: SliverPadding(
+                        padding: EdgeInsets.all(wellPadding),
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            SliverPersistentHeader(
+                              pinned: true,
+                              delegate: _DayHeader(
+                                height: headerHeight,
+                                today: _c.today,
+                                columns: columns,
+                                cellWidth: cellWidth,
+                                nameWidth: nameWidth,
+                                controller: _historyController('header'),
+                                settings: CalendarScope.of(context),
+                                theme: Theme.of(context),
+                                ground: Soft.inset(context),
+                              ),
+                            ),
+                            SliverReorderableList(
+                              itemCount: habits.length,
+                              onReorderItem: (from, to) {
+                                if (from == to) return;
+                                final habit = habits[from];
+                                final shown = [...habits]..removeAt(from);
+                                final rest = [..._c.all]..remove(habit);
+                                // Map the visible slot onto the full manual order,
+                                // which may hold hidden archived habits.
+                                final index = to < shown.length
+                                    ? rest.indexOf(shown[to])
+                                    : rest.indexOf(shown.last) + 1;
+                                _c.reorder(habit, index);
+                              },
+                              itemBuilder: (context, i) {
+                                final habit = habits[i];
+                                final row = HabitRow(
                                   key: ValueKey(habit.id),
-                                  index: i,
-                                  child: row,
-                                )
-                              : KeyedSubtree(
-                                  key: ValueKey(habit.id),
-                                  child: row,
+                                  habit: habit,
+                                  stats: _c.stats(habit),
+                                  columns: columns,
+                                  height: rowHeight,
+                                  controller: _c,
+                                  cellWidth: cellWidth,
+                                  divider: false,
+                                  nameWidth: nameWidth,
+                                  historyController: _historyController(
+                                    habit.id,
+                                  ),
                                 );
-                        },
+                                final pressed = Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: rowGap,
+                                  ),
+                                  child: SoftTile(
+                                    padding: EdgeInsets.zero,
+                                    radius: 12,
+                                    depth: compact ? 1.5 : 2,
+                                    child: row,
+                                  ),
+                                );
+                                return _c.sort == HabitSort.manual
+                                    ? ReorderableDelayedDragStartListener(
+                                        key: ValueKey(habit.id),
+                                        index: i,
+                                        child: pressed,
+                                      )
+                                    : KeyedSubtree(
+                                        key: ValueKey(habit.id),
+                                        child: pressed,
+                                      );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -224,15 +328,22 @@ class _HabitsViewState extends State<HabitsView> {
             // last row thanks to the list's bottom padding.
             return Stack(
               children: [
-                ColoredBox(color: Soft.ground(context), child: list),
-                if (_c.all.isNotEmpty)
+                if (!widget.embedded)
+                  Positioned.fill(
+                    child: ColoredBox(color: Soft.ground(context)),
+                  ),
+                list,
+                if (!widget.embedded && _c.all.isNotEmpty)
                   PositionedDirectional(
                     end: 16 + inset,
                     bottom: 16,
-                    child: FloatingActionButton(
-                      tooltip: 'عادت تازه',
-                      onPressed: _add,
-                      child: const Icon(Icons.add_rounded),
+                    child: PressDepth(
+                      borderRadius: BorderRadius.circular(18),
+                      child: FloatingActionButton(
+                        tooltip: 'عادت تازه',
+                        onPressed: _add,
+                        child: const Icon(Icons.add_rounded),
+                      ),
                     ),
                   ),
               ],
@@ -242,6 +353,150 @@ class _HabitsViewState extends State<HabitsView> {
       },
     );
   }
+}
+
+/// Paint the same inset surface as SoftWell over a content-sized sliver group.
+class _HabitWellDecoration extends Decoration {
+  const _HabitWellDecoration({required this.ground, required this.palette});
+
+  final Color ground;
+  final MenvalColors palette;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _HabitWellPainter(this);
+}
+
+class _HabitWellPainter extends BoxPainter {
+  _HabitWellPainter(this.decoration);
+
+  final _HabitWellDecoration decoration;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null || size.isEmpty) return;
+    const radius = BorderRadius.all(Radius.circular(22));
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    canvas.drawRRect(
+      radius.toRRect(Offset.zero & size),
+      Paint()..color = decoration.ground,
+    );
+    MenvalInsetPainter(
+      light: decoration.palette.softLight,
+      shade: decoration.palette.softShade,
+      borderRadius: radius,
+    ).paint(canvas, size);
+    canvas.restore();
+  }
+}
+
+/// Move through the existing dated history without changing its date identity.
+class _HistoryNavigation extends StatelessWidget {
+  const _HistoryNavigation({
+    required this.controller,
+    required this.today,
+    required this.columns,
+    required this.viewportWidth,
+    required this.settings,
+    required this.compact,
+    this.action,
+  });
+
+  final ScrollController controller;
+  final int today, columns;
+  final double viewportWidth;
+  final bool compact;
+  final CalendarSettings settings;
+  final Widget? action;
+
+  void _move(int direction) {
+    if (!controller.hasClients) return;
+    final offset = direction == 0
+        ? 0.0
+        : controller.offset + direction * habitCellWidth * 7;
+    controller.jumpTo(
+      offset.clamp(0.0, controller.position.maxScrollExtent).toDouble(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) {
+      final offset = controller.hasClients ? controller.offset : 0.0;
+      final extent = controller.hasClients
+          ? controller.position.viewportDimension
+          : viewportWidth;
+      final newest = offset == 0
+          ? 0
+          : ((offset / habitCellWidth).floor() + 1).clamp(1, columns - 1);
+      final oldest = ((offset + extent) / habitCellWidth).ceil().clamp(
+        newest,
+        columns - 1,
+      );
+      final first = dayDate(today - oldest);
+      final last = dayDate(today - newest);
+      final firstParts = formatDate(first, settings).split(' ');
+      final lastLabel = formatDate(last, settings);
+      final lastParts = lastLabel.split(' ');
+      final sameMonth =
+          firstParts.skip(1).join(' ') == lastParts.skip(1).join(' ');
+      final label = sameMonth
+          ? '${firstParts.first} تا $lastLabel'
+          : '${formatDate(first, settings)} تا $lastLabel';
+      final navigation = Row(
+        children: [
+          SoftTile(
+            padding: EdgeInsets.zero,
+            radius: 12,
+            depth: compact ? 1.5 : 3,
+            child: MenvalIconButton(
+              tooltip: 'روزهای جدیدتر',
+              icon: Icons.chevron_right,
+              onPressed: () => _move(-1),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                key: const ValueKey('habit-visible-period'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
+          ),
+          SoftTile(
+            padding: EdgeInsets.zero,
+            radius: 12,
+            depth: compact ? 1.5 : 3,
+            child: MenvalIconButton(
+              tooltip: 'روزهای قدیمی‌تر',
+              icon: Icons.chevron_left,
+              onPressed: () => _move(1),
+            ),
+          ),
+          if (!compact || offset > 0)
+            TextButton(onPressed: () => _move(0), child: const Text('امروز')),
+        ],
+      );
+      return Row(
+        children: [
+          if (viewportWidth >= 500)
+            SizedBox(width: 390, child: navigation)
+          else
+            Expanded(child: navigation),
+          if (viewportWidth >= 500) const Spacer(),
+          ?action,
+        ],
+      );
+    },
+  );
 }
 
 class _Empty extends StatelessWidget {
@@ -288,6 +543,10 @@ class _FilterMenu extends StatelessWidget {
       tooltip: 'نمایش و ترتیب',
       icon: const Icon(Icons.filter_list_rounded),
       onSelected: (value) {
+        if (value == 'loop-import') {
+          showLoopImport(context, c);
+          return;
+        }
         if (value == 'archived') {
           c.showArchived = !c.showArchived;
         } else if (value is HabitSort) {
@@ -297,6 +556,11 @@ class _FilterMenu extends StatelessWidget {
         c.notifyListeners();
       },
       itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 'loop-import',
+          child: Text('ورود تاریخچه از Loop'),
+        ),
+        const PopupMenuDivider(),
         CheckedPopupMenuItem(
           value: 'archived',
           checked: c.showArchived,
@@ -319,13 +583,15 @@ class _FilterMenu extends StatelessWidget {
   }
 }
 
-/// Weekday initial and day of month above each day column.
+/// A pinned label for each real day, scrolling in step with every habit row.
 class _DayHeader extends SliverPersistentHeaderDelegate {
   _DayHeader({
     required this.height,
     required this.today,
     required this.columns,
-    required this.inset,
+    required this.cellWidth,
+    required this.nameWidth,
+    required this.controller,
     required this.settings,
     required this.theme,
     required this.ground,
@@ -333,7 +599,8 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
 
   final Color ground;
   final int today, columns;
-  final double inset, height;
+  final double height, cellWidth, nameWidth;
+  final ScrollController controller;
   final CalendarSettings settings;
   final ThemeData theme;
 
@@ -343,45 +610,73 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   @override
-  Widget build(BuildContext context, double shrink, bool overlaps) {
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return Container(
-      decoration: BoxDecoration(
-        color: ground,
-        border: Border(
-          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: inset + Space.gutter - 2),
-      child: Row(
-        children: [
-          const Spacer(),
-          for (var i = 0; i < columns; i++)
-            SizedBox(
-              width: habitCellWidth,
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      habitWeekdays[dayDate(today - i).weekday - 1],
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: i == 0 ? theme.colorScheme.onSurface : muted,
-                        fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      persianDigits(dayOfMonth(today - i, settings)),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: i == 0 ? theme.colorScheme.onSurface : muted,
-                        fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
+  Widget build(BuildContext context, double shrink, bool overlaps) => Container(
+    height: height,
+    color: ground,
+    child: Row(
+      children: [
+        SizedBox(
+          width: nameWidth,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12),
+            child: Text(
+              'عادت روزانه',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          const SizedBox(width: Space.sm),
+          ),
+        ),
+        SizedBox(width: cellWidth, child: _dateLabel(context, 0)),
+        Expanded(
+          child: ListView.builder(
+            key: const ValueKey('habit-history-header'),
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemExtent: cellWidth,
+            controller: controller,
+            itemCount: columns - 1,
+            itemBuilder: (context, index) => _dateLabel(context, index + 1),
+          ),
+        ),
+        SizedBox(
+          width: _streakWidth,
+          child: Text(
+            'تداوم',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _dateLabel(BuildContext context, int offset) {
+    final day = today - offset;
+    final primary = offset == 0;
+    final scheme = theme.colorScheme;
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            primary ? 'امروز' : weekdayInitials[dayDate(day).weekday - 1],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: primary ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontWeight: primary ? FontWeight.w700 : null,
+            ),
+          ),
+          Text(
+            persianDigits(dayOfMonth(day, settings)),
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: primary ? scheme.onSurface : scheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -392,14 +687,35 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
       old.today != today ||
       old.height != height ||
       old.columns != columns ||
-      old.inset != inset ||
+      old.cellWidth != cellWidth ||
       old.theme != theme ||
       old.ground != ground ||
+      old.nameWidth != nameWidth ||
       old.settings.system != settings.system;
 }
 
 /// Short weekday names for the day columns, indexed by weekday − 1.
 const habitWeekdays = ['دو', 'سه', 'چهار', 'پنج', 'جمعه', 'شنبه', 'یک'];
+
+// RTL calendar rows run from Saturday to Friday, matching the approved view.
+int saturdayOf(int day) =>
+    day - ((dayDate(day).weekday + 1) % DateTime.daysPerWeek);
+
+IconData habitGlyph(String name) {
+  if (name.contains('مطالع') || name.contains('کتاب')) {
+    return Icons.menu_book_outlined;
+  }
+  if (name.contains('ورزش') || name.contains('تمرین')) {
+    return Icons.fitness_center_rounded;
+  }
+  if (name.contains('نوشت') || name.contains('یادداشت')) {
+    return Icons.edit_outlined;
+  }
+  if (name.contains('پیاده') || name.contains('قدم')) {
+    return Icons.directions_walk_outlined;
+  }
+  return Icons.check_circle_outline_rounded;
+}
 
 int dayOfMonth(int day, CalendarSettings settings) {
   final date = dayDate(day);
@@ -413,8 +729,11 @@ class HabitRow extends StatelessWidget {
     required this.stats,
     required this.columns,
     required this.controller,
+    this.cellWidth = habitCellWidth,
     this.height = _rowHeight,
     this.divider = true,
+    this.nameWidth = 120,
+    this.historyController,
   });
 
   /// The hairline under the row; off for the last row of the well.
@@ -422,30 +741,46 @@ class HabitRow extends StatelessWidget {
   final Habit habit;
   final HabitStats stats;
   final int columns;
-  final double height;
+  final double height, cellWidth, nameWidth;
+  final ScrollController? historyController;
   final HabitsController controller;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = habitColor(context, habit.color);
+    final color = theme.colorScheme.onSurface;
     final settings = CalendarScope.of(context);
-    // Flat rows separated by hairlines, as in Loop.
+    Widget check(int offset) {
+      final day = stats.today - offset;
+      return SizedBox(
+        height: height,
+        child: CheckCell(
+          key: ValueKey('${habit.id}-${dayKey(day)}'),
+          habit: habit,
+          stats: stats,
+          width: cellWidth,
+          day: day,
+          label: relativeDay(
+            dayDate(day),
+            settings,
+            today: dayDate(stats.today),
+          ),
+          onTap: () => recordDay(context, controller, habit, day),
+        ),
+      );
+    }
+
+    // Raised compact rows sit inside a single lower surface.
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: divider
-            ? Border(
-                bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-              )
-            : null,
-      ),
+      decoration: const BoxDecoration(),
       child: Material(
         type: MaterialType.transparency,
         child: SizedBox(
           height: height,
           child: Row(
             children: [
-              Expanded(
+              SizedBox(
+                width: nameWidth,
                 child: InkWell(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -457,65 +792,88 @@ class HabitRow extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(
-                      start: Space.gutter,
-                      end: Space.sm,
+                      start: Space.sm,
+                      end: Space.xs,
                     ),
                     child: Row(
                       children: [
-                        Semantics(
-                          label: persianDigits(
-                            'قدرت ${(stats.currentScore * 100).round()}٪',
-                          ),
-                          child: ScoreRing(
-                            score: stats.currentScore,
-                            color: color,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
+                        Icon(habitGlyph(habit.name), color: color, size: 20),
+                        const SizedBox(width: Space.xs),
                         Expanded(
                           child: Text(
                             habit.name,
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyLarge?.copyWith(
+                            style: theme.textTheme.labelMedium?.copyWith(
                               color: habit.archived
                                   ? theme.colorScheme.onSurfaceVariant
                                   : color,
                               fontWeight: FontWeight.w600,
-                              height: 1.3,
                             ),
                           ),
                         ),
-                        if (habit.archived)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 4),
-                            child: Icon(
-                              Icons.archive_outlined,
-                              size: 18,
-                              semanticLabel: 'بایگانی‌شده',
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
                       ],
                     ),
                   ),
                 ),
               ),
-              for (var i = 0; i < columns; i++)
-                CheckCell(
-                  habit: habit,
-                  stats: stats,
-                  day: stats.today - i,
-                  label: relativeDay(
-                    dayDate(stats.today - i),
-                    settings,
-                    today: dayDate(stats.today),
-                  ),
-                  onTap: () =>
-                      recordDay(context, controller, habit, stats.today - i),
+
+              if (stats.counts(stats.today))
+                SoftWell(
+                  key: ValueKey('habit-today-inset-${habit.id}'),
+                  radius: 12,
+                  padding: EdgeInsets.zero,
+                  child: check(0),
+                )
+              else
+                SoftTile(
+                  key: ValueKey('habit-today-raised-${habit.id}'),
+                  radius: 12,
+                  depth: 2,
+                  padding: EdgeInsets.zero,
+                  child: check(0),
                 ),
-              const SizedBox(width: Space.sm),
+              Expanded(
+                child: ListView.builder(
+                  key: ValueKey('habit-history-${habit.id}'),
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.zero,
+                  itemExtent: cellWidth,
+                  controller: historyController,
+                  itemCount: columns - 1,
+                  itemBuilder: (context, index) => check(index + 1),
+                ),
+              ),
+              SizedBox(
+                key: ValueKey('habit-streak-${habit.id}'),
+                width: _streakWidth,
+                child: Semantics(
+                  label:
+                      'تداوم ${habit.name}: ${persianDigits(stats.currentStreak?.length ?? 0)} روز',
+                  excludeSemantics: true,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.local_fire_department_outlined,
+                        size: 14,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          persianDigits('${stats.currentStreak?.length ?? 0}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -559,6 +917,7 @@ class CheckCell extends StatelessWidget {
     required this.day,
     required this.label,
     required this.onTap,
+    this.width = habitCellWidth,
   });
 
   final Habit habit;
@@ -566,11 +925,14 @@ class CheckCell extends StatelessWidget {
   final int day;
   final String label;
   final VoidCallback onTap;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = habitColor(context, habit.color);
+    final color = theme.brightness == Brightness.dark
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface;
     final muted = theme.colorScheme.onSurfaceVariant;
     final check = stats.check(day);
     final Widget mark;
@@ -609,48 +971,35 @@ class CheckCell extends StatelessWidget {
         ],
       );
     } else {
-      final (icon, tint, text) = switch (check) {
-        DayCheck.yes => (Icons.check_rounded, color, 'انجام شد'),
-        DayCheck.auto => (
-          Icons.check_rounded,
-          color.withValues(alpha: .4),
-          'در بازهٔ انجام‌شده',
-        ),
-        DayCheck.skip => (
-          Icons.keyboard_double_arrow_left_rounded,
-          color.withValues(alpha: .75),
-          'رد شد',
-        ),
-        DayCheck.no => (
-          Icons.close_rounded,
-          muted.withValues(alpha: .7),
-          'انجام نشد',
-        ),
-        DayCheck.unknown => (
-          Icons.close_rounded,
-          muted.withValues(alpha: .35),
-          'ثبت نشده',
-        ),
+      final (icon, text) = switch (check) {
+        DayCheck.yes => (null, 'انجام شد'),
+        DayCheck.auto => (null, 'در بازهٔ انجام‌شده'),
+        DayCheck.skip => (Icons.keyboard_double_arrow_left_rounded, 'رد شد'),
+        DayCheck.no => (Icons.close_rounded, 'انجام نشد'),
+        DayCheck.unknown => (null, 'ثبت نشده'),
       };
-      state = text;
-      mark = Icon(
-        icon,
-        color: tint,
-        size: switch (check) {
-          DayCheck.yes || DayCheck.auto => 24,
-          DayCheck.skip => 20,
-          _ => 16,
-        },
+      return SizedBox(
+        width: width,
+        child: Center(
+          child: MenvalCheckbox(
+            value: check == DayCheck.yes || check == DayCheck.auto,
+            label: '${habit.name}، $label: $text',
+            activeColor: check == DayCheck.auto ? muted : null,
+            indeterminateIcon: icon,
+            onChanged: (_) => onTap(),
+          ),
+        ),
       );
     }
     return Semantics(
       button: true,
+      container: true,
       label: '${habit.name}، $label: $state',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          width: habitCellWidth,
+          width: width,
           height: double.infinity,
           child: Center(child: mark),
         ),
@@ -830,95 +1179,6 @@ class _AmountDialogState extends State<_AmountDialog> {
         ),
         FilledButton(onPressed: _save, child: const Text('ثبت')),
       ],
-    );
-  }
-}
-
-/// Two tiles over the grid: today's done count, and the longest streak
-/// still running. Both come from the habits' own entries.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.controller, required this.habits});
-
-  final HabitsController controller;
-  final List<Habit> habits;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final today = controller.today;
-    final active = [
-      for (final h in habits)
-        if (!h.archived) h,
-    ];
-    final done = active.where((h) => controller.stats(h).counts(today)).length;
-    final streak = active.fold<int>(
-      0,
-      (best, h) => max(best, controller.stats(h).currentStreak?.length ?? 0),
-    );
-    Widget tile(String caption, String value, {Widget? lead}) => Expanded(
-      child: Semantics(
-        label: '$caption: $value',
-        excludeSemantics: true,
-        child: SoftTile(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Row(
-            children: [
-              if (lead != null) ...[lead, const SizedBox(width: 10)],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      caption,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        value,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          tile(
-            'امروز',
-            '${persianDigits(done)} از ${persianDigits(active.length)}',
-            lead: active.isEmpty
-                ? null
-                : SizedBox.square(
-                    dimension: 40,
-                    child: CircularProgressIndicator(
-                      value: done / active.length,
-                      strokeWidth: 6,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: theme.colorScheme.outlineVariant,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: Space.md),
-          tile('بهترین زنجیرهٔ جاری', '${persianDigits(streak)} روز'),
-        ],
-      ),
     );
   }
 }

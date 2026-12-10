@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/app/app_theme.dart';
 import 'package:menval/app/palette.dart';
 import 'package:menval/features/projects/data/project.dart';
@@ -19,7 +20,7 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  group('calm palette', () {
+  group('stone palette', () {
     for (final brightness in Brightness.values) {
       test('text keeps 4.5:1 contrast ($brightness)', () {
         final theme = brightness == Brightness.dark
@@ -43,16 +44,16 @@ void main() {
       });
     }
 
-    test('the theme reads the calm palette', () {
+    test('the theme reads the stone palette', () {
       final theme = MenvalTheme.light();
-      expect(theme.colorScheme.primary, const Color(0xFF0E7490));
-      expect(theme.colorScheme.surface, const Color(0xFFE9EDF1));
-      expect(MenvalTheme.dark().colorScheme.primary, const Color(0xFFC8F25A));
-      expect(MenvalTheme.dark().colorScheme.surface, const Color(0xFF16191E));
-      expect(theme.colorScheme.error, MenvalPalette.calm.light.overdue);
+      expect(theme.colorScheme.primary, const Color(0xFF5A564E));
+      expect(theme.colorScheme.surface, const Color(0xFFF1EDE9));
+      expect(MenvalTheme.dark().colorScheme.primary, const Color(0xFFDCDDDC));
+      expect(MenvalTheme.dark().colorScheme.surface, const Color(0xFF2B2C2D));
+      expect(theme.colorScheme.error, MenvalPalette.stone.light.overdue);
       expect(
         theme.extension<MenvalPaletteColors>()!.colors,
-        MenvalPalette.calm.light,
+        MenvalPalette.stone.light,
       );
     });
 
@@ -74,7 +75,7 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
         // Priority marks are not text; 3:1 keeps them visible.
-        for (final mark in MenvalPalette.calm.of(brightness).priorities) {
+        for (final mark in MenvalPalette.stone.of(brightness).priorities) {
           expect(_contrast(mark, c.surface), greaterThanOrEqualTo(3));
         }
       });
@@ -117,6 +118,32 @@ void main() {
     }
   });
 
+  for (final palette in MenvalPalette.choices.skip(1)) {
+    for (final brightness in Brightness.values) {
+      test('${palette.name} maintains readable controls in $brightness', () {
+        final colors = palette.of(brightness);
+        for (final surface in [
+          colors.surface,
+          colors.softGround,
+          colors.primaryContainer,
+        ]) {
+          for (final ink in [
+            colors.onSurface,
+            colors.onSurfaceVariant,
+            colors.accent,
+            colors.overdue,
+          ]) {
+            expect(_contrast(ink, surface), greaterThanOrEqualTo(4.5));
+          }
+        }
+        expect(
+          _contrast(colors.primary, colors.onPrimary),
+          greaterThanOrEqualTo(4.5),
+        );
+      });
+    }
+  }
+
   group('motion', () {
     late FakeTasksApi api;
     setUp(() => api = FakeTasksApi());
@@ -153,13 +180,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
       // Still on screen and checked while it lingers; not yet sent.
       expect(find.text('نوشتن گزارش'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+        tester.widget<MenvalCheckbox>(find.byType(MenvalCheckbox)).value,
+        isTrue,
+      );
       expect(api.byTitle('نوشتن گزارش').isCompleted, isFalse);
 
       await tester.pumpAndSettle();
       expect(find.text('نوشتن گزارش'), findsNothing);
       expect(api.byTitle('نوشتن گزارش').isCompleted, isTrue);
-      expect(find.text('«نوشتن گزارش» انجام شد.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('with reduced motion the row goes at once', (tester) async {
