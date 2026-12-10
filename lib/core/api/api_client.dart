@@ -332,7 +332,13 @@ class ApiClient
 
   Future<void> reconnect(String token) async {
     await checkHealth();
-    await _send('GET', '/api/v1/me', token: token, allowCache: false);
+    await _send(
+      'GET',
+      '/api/v1/me',
+      token: token,
+      allowCache: false,
+      clearCacheOnUnauthorized: false,
+    );
     offlineCache?.reconnected();
   }
 
@@ -727,6 +733,7 @@ class ApiClient
     Object? body,
     Map<String, String>? query,
     bool allowCache = true,
+    bool clearCacheOnUnauthorized = true,
   }) async {
     final cache = offlineCache;
     final generation = cache?.epoch ?? 0;
@@ -735,7 +742,10 @@ class ApiClient
         token != null &&
         method == 'GET' &&
         OfflineReadCache.allows(path);
-    if (method != 'GET' && method != 'HEAD' && cache?.isOffline == true) {
+    if (method != 'GET' &&
+        method != 'HEAD' &&
+        path != '/api/v1/auth/refresh' &&
+        cache?.isOffline == true) {
       throw const ApiException(
         'حالت آفلاین فقط برای مشاهده است. ابتدا دوباره متصل شوید.',
       );
@@ -769,7 +779,8 @@ class ApiClient
       throw const ApiException('اتصال به سرور برقرار نشد.');
     }
 
-    if (response.statusCode == 401 &&
+    if (clearCacheOnUnauthorized &&
+        response.statusCode == 401 &&
         cache?.matches(baseUri, token, generation) == true) {
       await cache?.clear();
     }
