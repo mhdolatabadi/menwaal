@@ -31,7 +31,7 @@ func TestParseLoopArchive(t *testing.T) {
 	data := loopZip(t, map[string]string{
 		"Habits.csv":          "Position,Name,Type,FrequencyNumerator,FrequencyDenominator,Unit,Target Type,Target Value,Archived?\n001,مطالعه,YES_NO,1,1,,,,false\n002,آب,NUMERICAL,1,1,L,AT_LEAST,2.0,true\n",
 		"001 /Checkmarks.csv": "Date,Value,Notes\n2026-11-03,YES_MANUAL,\n2026-11-02,YES_AUTO,\n2026-11-01,SKIP,\n",
-		"002 /Checkmarks.csv": "Date,Value,Notes\n2026-11-03,1250,\n2026-11-02,NO,\n2026-11-01,YES_AUTO,\n",
+		"002/Checkmarks.csv":  "Date,Value,Notes\n2026-11-03,1250,\n2026-11-02,NO,\n2026-11-01,YES_AUTO,\n",
 	})
 	habits, err := parseLoopArchive(data, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
