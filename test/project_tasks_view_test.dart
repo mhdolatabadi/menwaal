@@ -235,6 +235,7 @@ void main() {
 
     expect(find.byType(SnackBar), findsNothing);
     expect(api.byTitle('A').isCompleted, isTrue);
+    expect(find.text('انجام‌شده‌ها').hitTestable(), findsOneWidget);
 
     await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
     await tester.pumpAndSettle();
