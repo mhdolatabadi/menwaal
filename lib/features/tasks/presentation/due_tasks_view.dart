@@ -65,12 +65,14 @@ class DueTasksView extends StatefulWidget {
     this.hideHeader = false,
     this.refreshRevision = 0,
     this.inlineCapture,
+    this.addTask,
   });
 
   final DueView view;
   final TasksApi api;
   final int refreshRevision;
   final Widget? inlineCapture;
+  final Widget? addTask;
   final String? Function() token;
   final List<Project> Function() projects;
   final ValueChanged<Project> onOpenProject;
@@ -551,6 +553,7 @@ class _DueTasksViewState extends State<DueTasksView> {
         onMoveOverdue: () => _moveLateToToday(overdue),
         rowBuilder: (task, last) => _row(task, last: last),
         inlineCapture: widget.inlineCapture,
+        addTask: widget.addTask,
       ),
     ];
   }

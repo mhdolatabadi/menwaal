@@ -22,6 +22,7 @@ class TodayWorkspace extends StatelessWidget {
     this.habits,
     this.onOpenHabits,
     this.inlineCapture,
+    this.addTask,
   });
 
   final DateTime today;
@@ -30,6 +31,7 @@ class TodayWorkspace extends StatelessWidget {
   final Widget Function(Task task, bool last) rowBuilder;
   final VoidCallback onMoveOverdue;
   final Widget? inlineCapture;
+  final Widget? addTask;
 
   // These parameters are retained for compatibility with existing callers,
   // but deliberately have no place in this minimal view.
@@ -84,7 +86,6 @@ class TodayWorkspace extends StatelessWidget {
                   ],
                 ),
               ),
-            ?inlineCapture,
             if (tasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.xl),
@@ -114,6 +115,9 @@ class TodayWorkspace extends StatelessWidget {
                   child: const Text('انتقال کارهای عقب‌افتاده به امروز'),
                 ),
               ),
+            ?inlineCapture,
+            if (addTask case final action?)
+              Align(alignment: AlignmentDirectional.centerStart, child: action),
           ],
         ),
       ),

@@ -579,26 +579,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 27,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      if (_section == 0 || _section == 1) ...[
-                        const SizedBox(width: Space.sm),
-                        _desktopRoundButton(
-                          tooltip: 'کار جدید',
-                          icon: Icons.add_rounded,
-                          onPressed: _quickAdd,
-                        ),
-                      ],
-                    ],
+                  Text(
+                    title,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 27,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 3),
@@ -614,6 +600,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 16),
+            if (_section == 1)
+              _desktopRoundButton(
+                tooltip: 'کار جدید',
+                icon: Icons.add_rounded,
+                onPressed: _quickAdd,
+              ),
             if (_section == 4)
               _desktopRoundButton(
                 tooltip: 'عادت جدید',
@@ -1310,6 +1302,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     hideHeader: true,
                     inlineCapture: wide && _captureVisible
                         ? _captureBar(embedded: true)
+                        : null,
+                    addTask: wide && !_captureVisible
+                        ? _desktopRoundButton(
+                            tooltip: 'کار جدید',
+                            icon: Icons.add_rounded,
+                            onPressed: _quickAdd,
+                          )
                         : null,
                     habits: _habits,
                     onOpenHabits: _habits == null
