@@ -348,7 +348,7 @@ def capture_account():
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(3)
     open_drawer()
-    tap('جست‌وجو', wait_for='راهنمای جست‌وجو')
+    tap('جست‌وجو', wait_for='پاک کردن عبارت')
     capture('search-phone-ime-dark')
     # Submit an actual search through the keyboard instead of opening a saved
     # filter. The preview has one priority-one task for the recurrence review.

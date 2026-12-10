@@ -11,10 +11,12 @@ import 'package:menwaal/core/api/api_client.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/search/search_view.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menwaal/features/labels/application/labels_controller.dart';
 
 import 'support/fake_tasks_api.dart';
+import 'support/fake_scrum_api.dart';
 import 'support/fake_sections_api.dart';
 import 'support/fake_labels_api.dart';
 
@@ -55,6 +57,28 @@ class SearchFixture extends FakeTasksApi implements SearchApi {
 }
 
 void main() {
+  test('Android preview search decodes both timed and dated tasks', () async {
+    final preview = FakeScrumApi();
+    final timed = preview.seed(
+      'inbox',
+      'Timed review',
+      dates: TaskDates(
+        due: TaskDue.at(DateTime(2026, 12, 10, 9), 'Asia/Tehran'),
+      ),
+    );
+    final recent = SearchPage.fromJson(
+      await preview.searchRequest('preview', 'GET', '/api/v1/search?q='),
+    );
+    expect(
+      recent.tasks.singleWhere((task) => task.id == timed.id).due,
+      timed.due,
+    );
+    final urgent = SearchPage.fromJson(
+      await preview.searchRequest('preview', 'GET', '/api/v1/search?q=p1'),
+    );
+    expect(urgent.tasks.single.title, 'مطالعهٔ فصل اول کتاب');
+  });
+
   setUpAll(() async {
     for (final font in [
       ('Vazirmatn', 'assets/fonts/Vazirmatn-Regular.ttf'),

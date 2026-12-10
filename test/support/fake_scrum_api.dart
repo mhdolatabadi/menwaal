@@ -241,6 +241,6 @@ class FakeScrumApi extends FakeTasksApi
     'completed_at': t.completedAt?.toIso8601String(),
     'parent_id': t.parentId,
     'label_ids': t.labelIds,
-    'due': t.due?.toJson(),
+    'due': t.due == null ? null : {'date': t.due!.date, ...t.due!.toJson()},
   };
 }
