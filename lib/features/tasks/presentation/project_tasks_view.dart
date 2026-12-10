@@ -552,15 +552,18 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
         : plannedMinutes == 0
         ? '${persianDigits(openCount)} کار باز'
         : '${persianDigits(openCount)} کار باز · ${formatDuration(plannedMinutes)}';
-    final completedToggle = IconButton(
-      tooltip: _tasks.showCompleted
+    final completedToggle = Tooltip(
+      message: _tasks.showCompleted
           ? 'پنهان کردن انجام‌شده‌ها'
           : 'نمایش انجام‌شده‌ها',
-      isSelected: _tasks.showCompleted,
-      icon: const Icon(Icons.visibility_outlined),
-      selectedIcon: const Icon(Icons.visibility),
-      onPressed: () =>
-          _run(() => _tasks.setShowCompleted(!_tasks.showCompleted)),
+      child: Semantics(
+        toggled: _tasks.showCompleted,
+        child: TextButton(
+          onPressed: () =>
+              _run(() => _tasks.setShowCompleted(!_tasks.showCompleted)),
+          child: const Text('انجام‌شده‌ها'),
+        ),
+      ),
     );
     final board = _layout == ProjectLayout.board;
     final layoutToggle = IconButton(
