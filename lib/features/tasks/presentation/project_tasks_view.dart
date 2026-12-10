@@ -427,11 +427,12 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
           },
         );
         final task = _editingTask;
+        final panelWidth = task == null ? 0.0 : 360.0;
         final taskList = ListenableBuilder(
           listenable: _tasks,
           builder: (context, _) => _list(
             context,
-            width: constraints.maxWidth,
+            width: constraints.maxWidth - panelWidth,
             compact: compact,
             capture: compact && widget.showQuickCapture
                 ? Padding(
@@ -470,21 +471,22 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   ),
                 ],
               );
-        if (task == null) return list;
-        final editor = TaskDetailEditor(
-          key: _editorKey,
-          controller: _tasks,
-          task: task,
-          projects: widget.moveTargets(),
-          labels: widget.labels,
-          onResult: _editorResult,
-        );
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: editor,
-          ),
+        return Row(
+          children: [
+            Expanded(child: list),
+            if (task != null)
+              SizedBox(
+                width: panelWidth,
+                child: TaskDetailEditor(
+                  key: _editorKey,
+                  controller: _tasks,
+                  task: task,
+                  projects: widget.moveTargets(),
+                  labels: widget.labels,
+                  onResult: _editorResult,
+                ),
+              ),
+          ],
         );
       },
     );

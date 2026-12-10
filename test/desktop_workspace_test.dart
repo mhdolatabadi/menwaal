@@ -140,55 +140,59 @@ void main() {
     return (api, key);
   }
 
-  testWidgets('desktop shows one workspace panel and protects editor drafts', (
-    tester,
-  ) async {
-    final (api, key) = await pump(tester, const Size(1440, 900), false);
-    await tester.tap(find.text('مرور طراحی منوال'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TaskDetailEditor), findsOneWidget);
-    expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
-    expect(find.byType(TaskTile), findsNothing);
-    expect(
-      tester.getSize(find.byType(TaskDetailEditor)).width,
-      lessThanOrEqualTo(640),
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('task-title')),
-      'پیش‌نویس طراحی',
-    );
-    await tester.pumpAndSettle();
-    await _capture(tester, key, 'workspace-detail-draft-1440-light');
-    await tester.tap(find.byTooltip('کار جدید'));
-    await tester.pumpAndSettle();
-    expect(find.text('تغییرها ذخیره نشده‌اند'), findsOneWidget);
-    await tester.tap(find.text('ادامهٔ ویرایش'));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<TextFormField>(find.byKey(const ValueKey('task-title')))
-          .controller!
-          .text,
-      'پیش‌نویس طراحی',
-    );
-    await tester.tap(find.byTooltip('کار جدید'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('دور ریختن'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TaskDetailEditor), findsNothing);
-    await tester.enterText(
-      find.byKey(const ValueKey('inline-task-title')),
-      'کار تازه',
-    );
-    await tester.pumpAndSettle();
-    await _capture(tester, key, 'workspace-inline-after-detail-1440-light');
-    await tester.tap(find.byKey(const ValueKey('inline-task-submit')));
-    await tester.pumpAndSettle();
-    expect(api.all, hasLength(4));
-    expect(find.text('کار تازه'), findsOneWidget);
-    expect(find.byType(TaskDetailEditor), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'desktop opens details beside the list and protects editor drafts',
+    (tester) async {
+      final (api, key) = await pump(tester, const Size(1440, 900), false);
+      await tester.tap(find.text('مرور طراحی منوال'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TaskDetailEditor), findsOneWidget);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
+      final listRow = tester.getRect(find.byType(TaskTile).first);
+      final editor = tester.getRect(find.byType(TaskDetailEditor));
+      expect(editor.right, lessThanOrEqualTo(listRow.left));
+      expect(find.byType(TaskTile).first.hitTestable(), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(TaskDetailEditor)).width,
+        lessThanOrEqualTo(640),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('task-title')),
+        'پیش‌نویس طراحی',
+      );
+      await tester.pumpAndSettle();
+      await _capture(tester, key, 'workspace-detail-draft-1440-light');
+      await tester.tap(find.byTooltip('کار جدید'));
+      await tester.pumpAndSettle();
+      expect(find.text('تغییرها ذخیره نشده‌اند'), findsOneWidget);
+      await tester.tap(find.text('ادامهٔ ویرایش'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const ValueKey('task-title')))
+            .controller!
+            .text,
+        'پیش‌نویس طراحی',
+      );
+      await tester.tap(find.byTooltip('کار جدید'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('دور ریختن'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TaskDetailEditor), findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey('inline-task-title')),
+        'کار تازه',
+      );
+      await tester.pumpAndSettle();
+      await _capture(tester, key, 'workspace-inline-after-detail-1440-light');
+      await tester.tap(find.byKey(const ValueKey('inline-task-submit')));
+      await tester.pumpAndSettle();
+      expect(api.all, hasLength(4));
+      expect(find.text('کار تازه'), findsOneWidget);
+      expect(find.byType(TaskDetailEditor), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final dark in [false, true]) {
     for (final size in [
