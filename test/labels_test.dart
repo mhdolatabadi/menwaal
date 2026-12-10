@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/features/home/home_screen.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
 import 'package:menwaal/features/projects/data/project.dart';
-import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/label_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 
 import 'support/fake_labels_api.dart';
@@ -37,7 +36,6 @@ void main() {
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: HomeScreen(
-            startView: StartView(value: StartView.inbox),
             email: 'a@example.com',
             onLogout: () {},
             projects: projects,
@@ -73,10 +71,9 @@ void main() {
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
     expect(find.text('@تلفن'), findsWidgets);
-    // Creating opens the label's page; go back to the Inbox.
-    expect(find.byType(DueTasksView), findsOneWidget);
-    await openTools(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'صندوق ورودی'));
+    // Creating opens the label's page; go back to Tasks.
+    expect(find.byType(LabelTasksView), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('desktop-nav-0')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Call mom'));
@@ -104,7 +101,7 @@ void main() {
     await openTools(tester);
     await tester.tap(find.byKey(ValueKey('label-${shop.id}')));
     await tester.pumpAndSettle();
-    expect(find.byType(DueTasksView), findsOneWidget);
+    expect(find.byType(LabelTasksView), findsOneWidget);
     expect(find.text('Bread'), findsOneWidget);
     expect(find.text('Paper'), findsOneWidget);
     expect(find.text('Report'), findsNothing);

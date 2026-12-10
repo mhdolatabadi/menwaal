@@ -36,7 +36,6 @@ import 'package:menwaal/app/motion.dart';
 import 'package:menwaal/app/press_depth.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings_dialog.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/features/labels/application/labels_controller.dart';
 import 'package:menwaal/features/labels/data/label.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
@@ -44,7 +43,7 @@ import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/projects/presentation/archived_projects_screen.dart';
 import 'package:menwaal/features/projects/presentation/project_sidebar.dart';
 import 'package:menwaal/core/api/api_client.dart';
-import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
+import 'package:menwaal/features/tasks/presentation/label_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 
 /// Wide layouts keep the project list on screen; phones use a drawer.
@@ -60,7 +59,6 @@ class HomeScreen extends StatefulWidget {
     required this.tasksApi,
     required this.token,
     this.sectionsApi,
-    this.startView,
     this.labelsApi,
     this.habitReminders,
     this.settingsStore,
@@ -71,9 +69,6 @@ class HomeScreen extends StatefulWidget {
   final ProjectsController projects;
   final TasksApi tasksApi;
   final SectionsApi? sectionsApi;
-
-  /// Which list opens first; the Inbox when absent.
-  final StartView? startView;
 
   /// Labels, where the backend offers them.
   final LabelsApi? labelsApi;
@@ -1192,17 +1187,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     embedded: true,
                   )
                 : label != null
-                ? DueTasksView(
+                ? LabelTasksView(
                     key: ValueKey('label-${label.id}'),
                     refreshRevision: _captureRevision,
-                    showQuickCapture: false,
-                    view: DueView.all,
                     label: label,
-                    labels: _labels,
+                    labels: _labels!,
                     api: widget.tasksApi,
                     token: widget.token,
                     projects: () => widget.projects.projects,
-                    onOpenProject: _select,
                     sectionsApi: widget.sectionsApi,
                   )
                 : selected == null
@@ -1638,7 +1630,7 @@ class _SearchField extends StatelessWidget {
       child: Semantics(
         container: true,
         button: true,
-        label: 'جست‌وجو و فیلترها',
+        label: 'جست‌وجو',
         excludeSemantics: true,
         child: SoftWell(
           radius: SidebarRow.radius,

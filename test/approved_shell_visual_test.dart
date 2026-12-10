@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:menwaal/app/app_theme.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 import 'package:menwaal/features/search/search.dart';
@@ -177,7 +176,6 @@ void main() {
               projects: projects,
               tasksApi: api,
               token: () => 'fixture',
-              startView: StartView(value: StartView.today),
             ),
           ),
         ),
@@ -251,7 +249,6 @@ void main() {
                   projects: projects,
                   tasksApi: api,
                   token: () => 'fixture',
-                  startView: StartView(value: StartView.today),
                 ),
               ),
             ),

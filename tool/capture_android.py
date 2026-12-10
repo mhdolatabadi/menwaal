@@ -350,10 +350,9 @@ def capture_account():
     open_drawer()
     tap('جست‌وجو')
     capture('search-phone-ime-dark')
-    # Dismiss only the IME; the saved chip fills the real Persian query field.
+    # Dismiss the IME to show the initial search results.
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(2)
-    tap('مطالعه')
     capture('search-phone-dark')
     adb('shell', 'cmd', 'uimode', 'night', 'no')
     capture('search-phone-light')
@@ -367,6 +366,7 @@ def capture_account():
     adb('shell', 'wm', 'size', 'reset')
     adb('shell', 'wm', 'density', 'reset')
     time.sleep(3)
+    scroll_to('مطالعهٔ فصل اول کتاب')
     tap('مطالعهٔ فصل اول کتاب')
     tap('تکرار کار')
     tap('تنظیم تکرار')

@@ -22,7 +22,6 @@ class SearchFixture extends FakeTasksApi implements SearchApi {
   final requests = <Uri>[];
   bool fail = false;
   bool hasMore = false;
-  final filters = <Map<String, dynamic>>[];
   List<Map<String, dynamic>>? searchTasks;
   @override
   Future<Map<String, dynamic>> searchRequest(
@@ -51,19 +50,7 @@ class SearchFixture extends FakeTasksApi implements SearchApi {
         'has_more': hasMore,
       };
     }
-    if (method == 'POST') {
-      final saved = {'id': 'saved${filters.length}', ...body!};
-      filters.add(saved);
-      return {'filter': saved};
-    }
-    if (method == 'PUT') {
-      final id = uri.pathSegments.last;
-      final saved = {'id': id, ...body!};
-      filters[filters.indexWhere((f) => f['id'] == id)] = saved;
-      return {'filter': saved};
-    }
-    if (method == 'DELETE') filters.clear();
-    return {'filters': filters};
+    throw UnsupportedError('Unexpected search request: $method ${uri.path}');
   }
 }
 

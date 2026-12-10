@@ -22,20 +22,6 @@ class FakeScrumApi extends FakeTasksApi
     Map<String, Object?>? body,
   }) async {
     final uri = Uri.parse(path);
-    if (verb == 'GET' && uri.path == '/api/v1/filters') {
-      return {
-        'filters': [
-          {
-            'id': 'preview-reading',
-            'name': 'مطالعه',
-            'query': 'مطالعه',
-            'sort': 'title',
-            'is_favorite': true,
-            'color': '#98503D',
-          },
-        ],
-      };
-    }
     if (verb == 'GET' && uri.path == '/api/v1/search') {
       final query = uri.queryParameters['q'] ?? '';
       if (query != '' && query != 'مطالعه') {

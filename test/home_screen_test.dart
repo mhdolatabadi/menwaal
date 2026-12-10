@@ -10,10 +10,8 @@ import 'package:menwaal/features/calendar/calendar_events_controller.dart';
 import 'package:menwaal/features/habits/habits_controller.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/recurrence/task_recurrence.dart';
-import 'package:menwaal/core/settings/start_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menwaal/features/tasks/presentation/due_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menwaal/features/home/home_screen.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
@@ -122,7 +120,6 @@ void main() {
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: HomeScreen(
-            startView: StartView(value: StartView.inbox),
             email: 'a@example.com',
             onLogout: () {},
             projects: projects,
@@ -185,9 +182,11 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, size: const Size(320, 700));
+    await projects.create(name: 'کار شخصی', color: '#2563eb');
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
     await tester.pumpAndSettle();
-    final tile = find.widgetWithText(ListTile, 'صندوق ورودی');
+    final tile = find.widgetWithText(ListTile, 'کار شخصی');
     final tileContext = tester.element(tile);
     final material = tileContext.findAncestorWidgetOfExactType<Material>();
     expect(material?.type, MaterialType.transparency);
@@ -237,17 +236,17 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('opens on the Inbox', (tester) async {
+  testWidgets('opens on Tasks', (tester) async {
     await pumpHome(tester, size: const Size(400, 800));
 
     expect(
       find.descendant(
         of: find.byType(ProjectTasksView),
-        matching: find.text('صندوق ورودی'),
+        matching: find.text('کارها'),
       ),
       findsOneWidget,
     );
-    expect(find.text('هنوز کاری در «صندوق ورودی» نیست.'), findsOneWidget);
+    expect(find.text('هنوز کاری در «کارها» نیست.'), findsOneWidget);
   });
 
   testWidgets('creates a project from the drawer and opens it', (tester) async {
@@ -306,7 +305,7 @@ void main() {
       greaterThanOrEqualTo(48),
     );
     await openCompact(tester, 'امروز');
-    expect(find.byType(DueTasksView), findsOneWidget);
+    expect(find.byType(ProjectTasksView), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -330,7 +329,7 @@ void main() {
       expect(find.text('زمان‌ها'), findsNothing);
       // Secondary destinations stay in the drawer, alongside account settings.
       expect(find.widgetWithText(ListTile, 'تمرکز'), findsNothing);
-      expect(find.text('صندوق ورودی'), findsWidgets);
+      expect(find.text('کارها'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
@@ -400,7 +399,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(ProjectTasksView),
-        matching: find.text('صندوق ورودی'),
+        matching: find.text('کارها'),
       ),
       findsOneWidget,
     );
@@ -419,17 +418,29 @@ void main() {
     expect(find.text('بایگانی'), findsOneWidget);
   });
 
-  testWidgets('the Inbox menu has no rename, archive or delete', (
+  testWidgets('drawer has projects and no retired task destinations', (
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
     await openDesktopTools(tester);
-    await tester.tap(find.byTooltip('گزینه‌های پروژه').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('ویرایش'), findsOneWidget);
-    expect(find.text('بایگانی'), findsNothing);
-    expect(find.text('حذف'), findsNothing);
+    final drawer = find.byType(Drawer);
+    for (final name in [
+      'صندوق ورودی',
+      'امروز',
+      'پیش رو',
+      '۷ روز آینده',
+      'همه',
+      'فیلترها',
+    ]) {
+      expect(
+        find.descendant(of: drawer, matching: find.text(name)),
+        findsNothing,
+      );
+    }
+    expect(
+      find.descendant(of: drawer, matching: find.text('پروژه‌ها')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('long Persian names do not overflow a narrow drawer', (
@@ -543,7 +554,7 @@ void main() {
       await openCompact(tester, 'تقویم');
       await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
       await tester.pumpAndSettle();
-      expect(find.byType(DueTasksView), findsOneWidget);
+      expect(find.byType(ProjectTasksView), findsOneWidget);
       final title = find.byKey(const ValueKey('inline-task-title'));
       await tester.enterText(title, 'کار زمان‌دار');
       await tester.tap(find.byTooltip('بستن افزودن کار'));

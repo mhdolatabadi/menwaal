@@ -28,7 +28,7 @@ void main() {
     );
     await controller.create(name: 'Home', color: '#16a34a');
 
-    expect(controller.inbox!.displayName, 'صندوق ورودی');
+    expect(controller.inbox!.displayName, 'کارها');
     expect(treeNames(), ['0:Work', '1:Reports', '0:Home']);
     expect(controller.tree.first.hasChildren, isTrue);
     expect(controller.projects.first.isInbox, isTrue);
