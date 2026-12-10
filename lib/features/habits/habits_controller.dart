@@ -137,6 +137,17 @@ class HabitsController extends ChangeNotifier {
     }
   }
 
+  Future<({int habits, int entries})> importLoop(List<int> archive) async {
+    final data = await _call('POST', '/api/v1/habits/import/loop', {
+      'archive': base64Encode(archive),
+    });
+    if (data == null || _disposed) {
+      throw StateError('نشست کاربری تغییر کرده است.');
+    }
+    await load();
+    return (habits: data['habits'] as int, entries: data['entries'] as int);
+  }
+
   Future<Habit?> create(HabitDraft draft, {HabitCreateAttempt? attempt}) {
     final intent = attempt ?? HabitCreateAttempt();
     return intent._inFlight ??= _create(draft, intent).whenComplete(() {

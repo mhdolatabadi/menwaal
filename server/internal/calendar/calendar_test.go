@@ -72,7 +72,7 @@ func response(code int, body string) *http.Response {
 func TestGoogleFixedOriginsReadonlyScopesPKCEAndRefresh(t *testing.T) {
 	c := testConfig()
 	g := Google{Config: c}
-	u, _ := url.Parse(g.AuthorizeURL("state", "challenge", false))
+	u, _ := url.Parse(g.AuthorizeURL("state", "challenge", false, false))
 	if u.Host != "accounts.google.com" || u.Query().Get("scope") != ListScope+" "+EventsScope || u.Query().Get("code_challenge_method") != "S256" || u.Query().Get("prompt") != "" {
 		t.Fatal(u)
 	}
@@ -118,5 +118,39 @@ func TestGoogleWindowUsesProviderExpansionPreservesDatesAndBounds(t *testing.T) 
 	})}
 	if _, _, e = g.Calendars(context.Background(), Token{}, ""); e != ErrProvider {
 		t.Fatal("unbounded body", e)
+	}
+}
+
+func TestGoogleWriteAuthorizationRequestsExplicitConsent(t *testing.T) {
+	g := Google{Config: testConfig()}
+	u, err := url.Parse(g.AuthorizeURL("state", "challenge", false, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q := u.Query(); q.Get("scope") != ListScope+" "+EventsWriteScope || q.Get("prompt") != "consent" || q.Get("code_challenge_method") != "S256" {
+		t.Fatal("write authorization must require explicit consent with PKCE")
+	}
+}
+
+func TestGoogleSyncPatchRequiresConsentAndUsesETag(t *testing.T) {
+	g := Google{Config: testConfig()}
+	calls := 0
+	g.HTTP = &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != http.MethodPatch || r.URL.Host != "www.googleapis.com" ||
+			r.Header.Get("If-Match") != `"old"` || r.URL.Query().Get("sendUpdates") != "none" {
+			t.Fatal("patch is missing the conditional write contract")
+		}
+		return response(http.StatusPreconditionFailed, "{}"), nil
+	})}
+	ctx := context.Background()
+	fields := SyncFields{Title: "جلسه", TimeZone: "UTC", Start: time.Now(), End: time.Now().Add(time.Hour)}
+	grant := Token{Scope: ListScope + " " + EventsWriteScope}
+	if _, err := g.PatchSyncEvent(ctx, grant, "calendar", "event", `"old"`, fields); err != ErrWriteConsent || calls != 0 {
+		t.Fatal("write permission was not explicitly granted", err, calls)
+	}
+	grant.WriteAuthorized = true
+	if _, err := g.PatchSyncEvent(ctx, grant, "calendar", "event", `"old"`, fields); err != ErrSyncConflict || calls != 1 {
+		t.Fatal("provider version conflict", err, calls)
 	}
 }

@@ -21,6 +21,17 @@ def tree(*nodes):
 
 
 class CaptureNavigationTest(unittest.TestCase):
+    def test_navigation_summary_groups_samples_by_destination(self):
+        rows = [
+            b'{"next_framework_frame_us": 10000, "frames": 2, "over_16_7ms": 0}',
+            b'{"next_framework_frame_us": 50000, "frames": 3, "over_16_7ms": 2}',
+            b'{"next_framework_frame_us": null, "frames": 0, "over_16_7ms": 0}',
+        ] * 3
+        self.assertIn('Calendar: 10 ms median, 10 ms max (3/3 taps), 0/6', capture.navigation_summary(rows))
+        self.assertIn('Habits: 50 ms median, 50 ms max (3/3 taps), 6/9', capture.navigation_summary(rows))
+        self.assertIn('Tasks: no framework timing (0/3 taps)', capture.navigation_summary(rows))
+
+
     def test_merged_labels_match_complete_lines_and_prefer_action(self):
         xml = tree(('عنوان', 'true', 'false'),
                    ('عنوان&#10;برگه ۲ از ۴', 'true', 'true'),
@@ -29,6 +40,18 @@ class CaptureNavigationTest(unittest.TestCase):
         self.assertEqual(len(nodes), 2)
         self.assertEqual(nodes[0].get('clickable'), 'true')
         self.assertEqual(capture.matching_nodes(xml, 'عنوا'), [])
+
+    def test_close_targets_icon_instead_of_full_screen_modal_barrier(self):
+        xml = ('<hierarchy><node content-desc="بستن" enabled="true" '
+               'clickable="true" bounds="[0,0][1080,2280]" />'
+               '<node content-desc="بستن" enabled="true" clickable="true" '
+               'bounds="[900,100][1000,200]" /></hierarchy>').encode()
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(capture, 'OUT', pathlib.Path(directory)), \
+                patch.object(capture, 'window_xml', return_value=xml), \
+                patch.object(capture, 'adb') as adb:
+            capture.tap('بستن')
+        adb.assert_called_once_with('shell', 'input', 'tap', '950', '150')
 
     def test_dump_removes_old_snapshot_before_reading(self):
         calls = []
@@ -117,6 +140,61 @@ class CaptureNavigationTest(unittest.TestCase):
             capture.open_drawer()
         tap.assert_not_called()
 
+
+    def test_launcher_anr_recovers_only_the_identified_system_package(self):
+        xml = b'<hierarchy><node text="Quickstep isn&#39;t responding" /><node resource-id="android:id/aerr_wait" bounds="[0,0][100,100]" /></hierarchy>'
+        with patch.object(capture, 'adb') as adb, \
+                patch.object(capture.time, 'sleep'):
+            self.assertTrue(capture.clear_launcher_anr(xml))
+        self.assertEqual(adb.call_args_list[0].args,
+                         ('shell', 'am', 'force-stop', 'com.android.launcher3'))
+        with patch.object(capture, 'adb') as adb:
+            self.assertFalse(capture.clear_launcher_anr(
+                b'<hierarchy><node text="Menval isn&#39;t responding" /></hierarchy>'))
+        adb.assert_not_called()
+
+    def test_navigation_benchmark_waits_for_all_tabs_before_sampling(self):
+        ready = tree(*[(label, 'true', 'true')
+                       for label in ('تقویم', 'عادت‌ها', 'کارها')])
+        # Samples carry the fields the app logs, so the summary can be built.
+        sample = b'{"next_framework_frame_us": 12000, "frames": 2, "over_16_7ms": 0}'
+        samples = (b'MENVAL_NAV_PERF ' + sample + b'\n') * 9
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(capture, 'OUT', pathlib.Path(directory)), \
+                patch.object(capture, 'window_xml',
+                             side_effect=[tree(), ready]) as snapshot, \
+                patch.object(capture.time, 'sleep'), \
+                patch.object(capture, 'adb', side_effect=[b''] * 10 + [samples]):
+            capture.measure_navigation()
+            self.assertEqual(
+                (pathlib.Path(directory) / 'navigation-perf.ndjson').read_bytes(),
+                (sample + b'\n') * 9)
+        self.assertEqual(snapshot.call_count, 2)
+
+    def test_capture_groups_preserve_every_original_screenshot_once(self):
+        expected = ['weaving-light', 'today-320-light', 'weaving-dark', 'today-320-dark', 'today-font-1_3-dark', 'weaving-large-text', 'approved-week-dark', 'approved-week-320-dark', 'approved-week-light', 'approved-week-large-text', 'approved-habits-light', 'approved-habits-320-light', 'approved-habits-dark', 'approved-habits-large-text', 'approved-task-inline-dark', 'focus-dark', 'focus-running', 'focus-paused', 'tasks-dark', 'editor-dark', 'drawer-dark', 'times-dark', 'times-large-text', 'tracker-active', 'tracker-active-large-text', 'tracker-stopped', 'time-manual-dark', 'time-manual-large-text', 'times-light', 'times-wide-light', 'scrum-backlog-light', 'scrum-backlog-dark', 'scrum-backlog-large-text', 'scrum-sprint-editor-large-text', 'scrum-board-dark', 'scrum-board-wide', 'scrum-report-dark', 'scrum-report-large-text', 'appearance-phone-dark', 'appearance-phone-large-text', 'export-initial-dark', 'export-ready-dark', 'export-android-picker', 'export-large-text', 'export-wide-dark', 'calendar-phone-light', 'calendar-events-phone-light', 'calendar-phone-dark', 'calendar-phone-font-1_3-dark', 'calendar-phone-large-text-dark', 'calendar-wide-dark', 'search-phone-ime-dark', 'search-phone-dark', 'search-phone-light', 'search-phone-large-text', 'search-wide-light', 'recurrence-editor-phone-light', 'recurrence-editor-large-text']
+        actual = []
+        for group in capture.GROUPS:
+            with patch.dict(capture.os.environ, {'MENVAL_CAPTURE_GROUP': group}), \
+                    patch.object(capture, 'start_fixture'), \
+                    patch.object(capture, 'measure_navigation'), \
+                    patch.object(capture, 'adb'), \
+                    patch.object(capture, 'tap'), \
+                    patch.object(capture, 'open_drawer'), \
+                    patch.object(capture, 'scroll_to'), \
+                    patch.object(capture.time, 'sleep'), \
+                    patch.object(capture, 'capture', side_effect=actual.append), \
+                    patch.object(capture, 'capture_narrow', side_effect=actual.append):
+                capture.capture_review()
+        self.assertEqual(sorted(actual), sorted(expected))
+        self.assertEqual(len(actual), len(set(actual)))
+
+    def test_invalid_capture_group_fails_before_installing_fixture(self):
+        with patch.dict(capture.os.environ, {'MENVAL_CAPTURE_GROUP': 'typo'}), \
+                patch.object(capture, 'start_fixture') as start:
+            with self.assertRaises(ValueError):
+                capture.capture_review()
+        start.assert_not_called()
 
     def test_main_restores_emulator_after_success(self):
         with patch.object(capture, 'capture_review') as review, \

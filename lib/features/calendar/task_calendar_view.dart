@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:menval/core/calendar/calendar_month.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/date_labels.dart';
@@ -7,16 +8,36 @@ import 'package:menval/features/calendar/task_month_view.dart';
 import 'package:menval/features/calendar/week_time_grid.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/core/widgets/safe_bottom_sheet.dart';
+import 'package:menval/app/soft.dart';
+import 'package:menval/app/controls.dart';
+import 'package:menval/features/calendar/calendar_event.dart';
+import 'package:menval/features/calendar/calendar_event_composer.dart';
+import 'package:menval/features/calendar/calendar_events_controller.dart';
 
 typedef CalendarTaskLoader =
     Future<List<Task>> Function(DateTime from, DateTime to);
 
 /// Menval's own task calendar. Calendar providers can be separate overlays.
 class TaskCalendarView extends StatefulWidget {
-  const TaskCalendarView({super.key, required this.loadTasks, this.now});
+  const TaskCalendarView({
+    super.key,
+    required this.loadTasks,
+    this.now,
+    this.embedded = false,
+    this.events,
+    this.createRequest,
+    this.onComposerChanged,
+  });
 
   final CalendarTaskLoader loadTasks;
+  final CalendarEventsController? events;
+  final ValueListenable<int>? createRequest;
+  final ValueChanged<bool>? onComposerChanged;
   final DateTime Function()? now;
+
+  /// Hide the page title when hosted inside Menval's shared shell.
+  final bool embedded;
 
   @override
   State<TaskCalendarView> createState() => _TaskCalendarViewState();
@@ -25,6 +46,93 @@ class TaskCalendarView extends StatefulWidget {
 class _TaskCalendarViewState extends State<TaskCalendarView> {
   late DateTime _selected = dayOf((widget.now ?? DateTime.now)());
   bool _showMonth = false;
+  bool _composing = false;
+  CalendarEvent? _editing;
+  (int, int)? _initialRange;
+  List<CalendarEvent> _events = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.createRequest?.addListener(_createEvent);
+  }
+
+  void _createEvent() {
+    if (widget.events == null || _composing) return;
+    setState(() {
+      _showMonth = false;
+      _editing = null;
+      _initialRange = null;
+      _composing = true;
+    });
+    widget.onComposerChanged?.call(true);
+  }
+
+  void _createEventFromRange(DateTime day, int start, int end) {
+    if (widget.events == null || _composing) return;
+    setState(() {
+      _selected = day;
+      _editing = null;
+      _initialRange = (start, end);
+      _composing = true;
+    });
+    widget.onComposerChanged?.call(true);
+  }
+
+  void _openEvent(CalendarEvent event) {
+    if (event.readOnly) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '«${event.title}» از تقویم متصل آمده و در منوال فقط خواندنی است.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _initialRange = null;
+      _editing = event;
+      _composing = true;
+    });
+    widget.onComposerChanged?.call(true);
+  }
+
+  void _closeComposer() {
+    setState(() => _composing = false);
+    widget.onComposerChanged?.call(false);
+  }
+
+  void _savedEvent() {
+    setState(() {
+      _composing = false;
+      _editing = null;
+    });
+    widget.onComposerChanged?.call(false);
+    _load();
+  }
+
+  void _deletedEvent(CalendarEvent event) {
+    _savedEvent();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          event.repeatUntil == null
+              ? 'رویداد حذف شد.'
+              : 'همهٔ تکرارهای رویداد حذف شدند.',
+        ),
+        action: SnackBarAction(
+          label: 'بازگردانی',
+          onPressed: () async {
+            if (await widget.events!.setDeleted(event, false) && mounted) {
+              _load();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   List<Task> _tasks = const [];
   bool _loading = true;
   Object? _error;
@@ -39,7 +147,17 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
   @override
   void didUpdateWidget(covariant TaskCalendarView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.loadTasks != widget.loadTasks) {
+    if (oldWidget.createRequest != widget.createRequest) {
+      oldWidget.createRequest?.removeListener(_createEvent);
+      widget.createRequest?.addListener(_createEvent);
+    }
+    if (oldWidget.events != widget.events) {
+      _events = const [];
+      _composing = false;
+      _editing = null;
+    }
+    if (oldWidget.loadTasks != widget.loadTasks ||
+        oldWidget.events != widget.events) {
       // Parent may have switched accounts. Clear private data before paint
       // and reject results from the previous account's pending request.
       ++_generation;
@@ -54,6 +172,7 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
 
   @override
   void dispose() {
+    widget.createRequest?.removeListener(_createEvent);
     ++_generation;
     super.dispose();
   }
@@ -68,15 +187,28 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
       _loading = true;
       _error = null;
       _tasks = const [];
+      _events = const [];
     });
     try {
-      final tasks = await widget.loadTasks(
-        start,
-        DateTime(start.year, start.month, start.day + 6),
-      );
+      final result = await Future.wait<Object>([
+        widget.loadTasks(
+          start,
+          DateTime(start.year, start.month, start.day + 6),
+        ),
+        if (widget.events != null)
+          widget.events!.load(
+            start,
+            DateTime(start.year, start.month, start.day + 7),
+          ),
+      ]);
+      final tasks = result[0] as List<Task>;
+      final events = result.length > 1
+          ? result[1] as List<CalendarEvent>
+          : const <CalendarEvent>[];
       if (!mounted || generation != _generation) return;
       setState(() {
         _tasks = tasks;
+        _events = events;
         _loading = false;
       });
     } catch (error) {
@@ -100,10 +232,10 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
 
   void _openTask(Task task) {
     final due = task.due;
-    showModalBottomSheet<void>(
+    showSafeBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (context) => SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
@@ -151,101 +283,191 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
       for (var i = 0; i < 7; i++)
         DateTime(_start.year, _start.month, _start.day + i),
     ];
+    // The approved calendar header shows a compact weekday-range label.
+    final String weekLabel;
+    if (settings.isJalali) {
+      final first = JalaliDate.fromGregorian(days.first);
+      final last = JalaliDate.fromGregorian(days.last);
+      weekLabel = first.year == last.year && first.month == last.month
+          ? persianDigits(
+              '${first.day} تا ${last.day} ${jalaliMonths[last.month - 1]}',
+            )
+          : '${formatDate(days.first, settings)} تا ${formatDate(days.last, settings)}';
+    } else {
+      weekLabel = days.first.month == days.last.month
+          ? persianDigits(
+              '${days.first.day} تا ${days.last.day} ${gregorianMonths[days.last.month - 1]}',
+            )
+          : '${formatDate(days.first, settings)} تا ${formatDate(days.last, settings)}';
+    }
+    final mobile = MediaQuery.sizeOf(context).width < 840;
+    final composer = _composing && widget.events != null
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: CalendarEventComposer(
+              key: ValueKey('event-compose-${_editing?.id ?? 'new'}'),
+              controller: widget.events!,
+              day: _selected,
+              existing: _editing,
+              initialRange: _initialRange,
+              onSaved: _savedEvent,
+              onDeleted: _deletedEvent,
+              onCancel: _closeComposer,
+            ),
+          )
+        : null;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('تقویم'),
-        actions: [
-          TextButton(
-            onPressed: () => setState(() => _showMonth = !_showMonth),
-            child: Text(_showMonth ? 'هفته' : 'ماه'),
-          ),
-        ],
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Text('تقویم'),
+              actions: [
+                if (widget.events == null)
+                  TextButton(
+                    onPressed: () => setState(() => _showMonth = !_showMonth),
+                    child: Text(_showMonth ? 'هفته' : 'ماه'),
+                  ),
+                if (widget.events != null)
+                  MenvalIconButton(
+                    tooltip: 'رویداد جدید',
+                    icon: Icons.add_rounded,
+                    onPressed: _createEvent,
+                  ),
+              ],
+            ),
       body: _showMonth
           ? TaskMonthView(loadTasks: widget.loadTasks, now: widget.now)
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'هفتهٔ قبل',
-                          onPressed: () => _shiftWeek(-1),
-                          icon: const Icon(Icons.chevron_right),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${formatDate(days.first, settings)} تا ${formatDate(days.last, settings)}',
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Column(
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'هفتهٔ قبل',
+                            onPressed: () => _shiftWeek(-1),
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                          Expanded(
+                            child: Text(
+                              weekLabel,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'هفتهٔ بعد',
+                            onPressed: () => _shiftWeek(1),
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          if (!widget.embedded)
+                            TextButton(
+                              onPressed: () => _selectDay(
+                                dayOf((widget.now ?? DateTime.now)()),
+                              ),
+                              child: const Text('امروز'),
+                            ),
+                        ],
+                      ),
+                      if (!mobile && composer != null) composer,
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => Row(
+                            children: [
+                              Expanded(
+                                child: _loading
+                                    ? const Center(
+                                        child: CircularProgressIndicator(),
+                                      )
+                                    : _error != null
+                                    ? Center(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Text(
+                                              'دریافت کارهای تقویم ممکن نشد.',
+                                            ),
+                                            TextButton(
+                                              onPressed: _load,
+                                              child: const Text('تلاش دوباره'),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : widget.embedded
+                                    ? Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              top: 4,
+                                              bottom: 8,
+                                            ),
+                                        child: Material(
+                                          color: Soft.surface(context),
+                                          borderRadius: BorderRadius.circular(
+                                            34,
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: WeekTimeGrid(
+                                            start: _start,
+                                            tasks: _tasks,
+                                            events: _events,
+                                            onOpenEvent: _openEvent,
+                                            onSelectTimeRange:
+                                                widget.events == null ||
+                                                    _composing
+                                                ? null
+                                                : _createEventFromRange,
+                                            selected: _selected,
+                                            now: (widget.now ?? DateTime.now)(),
+                                            onSelectDay: _selectDay,
+                                            onOpenTask: _openTask,
+                                          ),
+                                        ),
+                                      )
+                                    : WeekTimeGrid(
+                                        start: _start,
+                                        tasks: _tasks,
+                                        events: _events,
+                                        onOpenEvent: _openEvent,
+                                        onSelectTimeRange:
+                                            widget.events == null || _composing
+                                            ? null
+                                            : _createEventFromRange,
+                                        selected: _selected,
+                                        now: (widget.now ?? DateTime.now)(),
+                                        onSelectDay: _selectDay,
+                                        onOpenTask: _openTask,
+                                      ),
+                              ),
+                              if (constraints.maxWidth >= 1320) ...[
+                                const SizedBox(width: 14),
+                                SizedBox(
+                                  width: 230,
+                                  child: _MiniMonth(
+                                    selected: _selected,
+                                    onSelectDay: _selectDay,
+                                    tasks: _tasks,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'هفتهٔ بعد',
-                          onPressed: () => _shiftWeek(1),
-                          icon: const Icon(Icons.chevron_left),
-                        ),
-                        TextButton(
-                          onPressed: () =>
-                              _selectDay(dayOf((widget.now ?? DateTime.now)())),
-                          child: const Text('امروز'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Row(
-                          children: [
-                            Expanded(
-                              child: _loading
-                                  ? const Center(
-                                      child: CircularProgressIndicator(),
-                                    )
-                                  : _error != null
-                                  ? Center(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Text(
-                                            'دریافت کارهای تقویم ممکن نشد.',
-                                          ),
-                                          TextButton(
-                                            onPressed: _load,
-                                            child: const Text('تلاش دوباره'),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : WeekTimeGrid(
-                                      start: _start,
-                                      tasks: _tasks,
-                                      selected: _selected,
-                                      now: (widget.now ?? DateTime.now)(),
-                                      onSelectDay: _selectDay,
-                                      onOpenTask: _openTask,
-                                    ),
-                            ),
-                            if (constraints.maxWidth >= 1320) ...[
-                              const SizedBox(width: 14),
-                              SizedBox(
-                                width: 230,
-                                child: _MiniMonth(
-                                  selected: _selected,
-                                  onSelectDay: _selectDay,
-                                  tasks: _tasks,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
                       ),
-                    ),
-                  ],
+                      if (mobile && composer != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: constraints.maxHeight * .65,
+                          ),
+                          child: SingleChildScrollView(child: composer),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

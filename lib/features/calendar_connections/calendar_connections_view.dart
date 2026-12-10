@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/date_labels.dart';
 
 import 'calendar_browser.dart';
 import 'calendar_connections.dart';
+import 'calendar_feeds_section.dart';
 
 typedef CalendarBrowser = Future<void> Function(Uri uri);
 
@@ -192,10 +194,14 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                       'اتصال Google هنوز روی این سرور فعال نشده است. مدیر سرور باید تنظیمات اتصال را تکمیل کند.',
                     ),
                   if (controller.configured &&
-                      (connection == null || connection.needsReconnect)) ...[
+                      (connection == null ||
+                          connection.needsReconnect ||
+                          controller.writeUpgrade)) ...[
                     Text(
                       connection == null
                           ? 'حساب Google متصل نیست.'
+                          : controller.writeUpgrade
+                          ? 'درخواست دسترسی نوشتن به تقویم Google'
                           : 'دسترسی Google نیاز به تأیید دوباره دارد.',
                     ),
                     const SizedBox(height: 12),
@@ -207,6 +213,7 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                               ? null
                               : () => controller.prepareAuthorization(
                                   kIsWeb ? 'web' : 'android',
+                                  writeAccess: controller.writeUpgrade,
                                 ),
                           icon: const Icon(Icons.link),
                           label: Text(
@@ -232,7 +239,9 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                     ],
                   ],
                   if (controller.configured &&
-                      (connection == null || connection.needsReconnect)) ...[
+                      (connection == null ||
+                          connection.needsReconnect ||
+                          controller.writeUpgrade)) ...[
                     const SizedBox(height: 20),
                     const Text(
                       'در پایان تأیید مرورگر، یک کد موقت نمایش داده می‌شود. آن را فقط در همین حساب منوال وارد کنید. کد پس از ۱۰ دقیقه منقضی می‌شود.',
@@ -278,6 +287,21 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                           const Expanded(child: Text('حساب Google متصل است.')),
                         ],
                       ),
+                      if (controller.writeConsentEnabled &&
+                          !controller.writeUpgrade &&
+                          !connection.writeAuthorized)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () => controller.prepareAuthorization(
+                                    kIsWeb ? 'web' : 'android',
+                                    writeAccess: true,
+                                  ),
+                            child: const Text('اجازهٔ همگام‌سازی دوطرفه'),
+                          ),
+                        ),
                       const SizedBox(height: 20),
                       Text(
                         'تقویم‌های قابل نمایش',
@@ -293,7 +317,7 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                           child: Text('تقویمی برای این حساب پیدا نشد.'),
                         ),
                       for (final calendar in controller.calendars)
-                        CheckboxListTile(
+                        ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(calendar.title),
                           subtitle: calendar.timeZone.isEmpty
@@ -302,12 +326,19 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                                   calendar.timeZone,
                                   textDirection: TextDirection.ltr,
                                 ),
-                          value: controller.selection.contains(calendar.id),
-                          onChanged: busy
+                          leading: MenvalCheckbox(
+                            label: calendar.title,
+                            value: controller.selection.contains(calendar.id),
+                            onChanged: busy
+                                ? null
+                                : (value) =>
+                                      controller.select(calendar.id, value),
+                          ),
+                          onTap: busy
                               ? null
-                              : (value) => controller.select(
+                              : () => controller.select(
                                   calendar.id,
-                                  value == true,
+                                  !controller.selection.contains(calendar.id),
                                 ),
                         ),
                       Align(
@@ -383,6 +414,8 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                       ),
                     ),
                   ],
+                  const Divider(height: 48),
+                  CalendarFeedsSection(api: widget.api, token: widget.token),
                 ],
               ),
             ),

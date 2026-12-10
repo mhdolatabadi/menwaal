@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/app/surfaces.dart';
-import 'package:flutter/rendering.dart';
 import 'package:menval/app/list_app_bar.dart';
 import 'package:menval/core/api/api_client.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
@@ -26,6 +25,7 @@ import 'package:menval/features/tasks/presentation/section_dialogs.dart';
 import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menval/features/tasks/presentation/task_messages.dart';
 import 'package:menval/features/tasks/presentation/task_tile.dart';
+import 'package:menval/features/time_tracking/time_tracking.dart';
 
 /// Readable width for the task list on wide screens.
 const _maxListWidth = 760.0;
@@ -40,12 +40,15 @@ class ProjectTasksView extends StatefulWidget {
     required this.moveTargets,
     this.sectionsApi,
     this.showTitle = false,
+    this.showQuickCapture = true,
     this.labels,
     this.layouts,
+    this.refreshRevision = 0,
   });
 
   final Project project;
   final TasksApi api;
+  final int refreshRevision;
 
   /// Null where sections are not available.
   final SectionsApi? sectionsApi;
@@ -56,6 +59,9 @@ class ProjectTasksView extends StatefulWidget {
 
   /// Shows the project name as the list's heading, where no app bar does.
   final bool showTitle;
+
+  /// The shared mobile FAB replaces the project-specific input dock.
+  final bool showQuickCapture;
 
   /// The account's labels, for the editor and the rows' tags.
   final LabelsController? labels;
@@ -107,7 +113,11 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
       widget.layouts ?? ProjectLayouts(store: SecureCalendarSettingsStore());
   ProjectLayout _layout = ProjectLayout.list;
 
-  void _setLayout(ProjectLayout layout) {
+  Future<void> _setLayout(ProjectLayout layout) async {
+    if (!await (_editorKey.currentState?.canLeave() ?? Future.value(true)) ||
+        !mounted) {
+      return;
+    }
     setState(() {
       _layout = layout;
       _editingTask = null;
@@ -119,6 +129,12 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     if (section != null) return _addTaskTo(section);
     final title = await askTaskTitle(context, 'بدون بخش');
     if (title != null) await _run(() => _tasks.add(title));
+  }
+
+  @override
+  void didUpdateWidget(covariant ProjectTasksView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision) _tasks.load();
   }
 
   @override
@@ -168,12 +184,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     } finally {
       if (mounted && _leaving.remove(task.id) != null) setState(() {});
     }
-    if (completing && mounted) {
-      _snack(
-        '«${task.title}» انجام شد.',
-        undo: () => _run(() => _tasks.setCompleted(task, false)),
-      );
-    }
   });
 
   Future<void> _delete(Task task) => _run(() async {
@@ -187,7 +197,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   });
 
   Task? _editingTask;
-  var _editorKey = GlobalKey();
+  var _editorKey = GlobalKey<TaskDetailEditorState>();
   final _captureKey = GlobalKey();
 
   /// Tasks picked for a bulk change; a long press starts picking.
@@ -227,9 +237,14 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   }
 
   Future<void> _open(Task task) async {
-    if ((context.size?.width ?? 0) >= 820) {
+    if (_editingTask?.id == task.id) return;
+    if (!await (_editorKey.currentState?.canLeave() ?? Future.value(true)) ||
+        !mounted) {
+      return;
+    }
+    if ((context.size?.width ?? 0) >= 760) {
       setState(() {
-        _editorKey = GlobalKey();
+        _editorKey = GlobalKey<TaskDetailEditorState>();
         _editingTask = task;
       });
       return;
@@ -389,9 +404,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     }
   }
 
-  /// The capture bar's height, so the list can scroll clear of it.
-  double _dockHeight = 0;
-
   @override
   Widget build(BuildContext context) {
     if (widget.project.isFolder) return const _FolderNotice();
@@ -413,18 +425,14 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
             }
           },
         );
-        final wide = constraints.maxWidth >= 820;
         final task = _editingTask;
-        final listWidth = task != null && wide
-            ? constraints.maxWidth - _editorWidth - 12
-            : constraints.maxWidth;
         final taskList = ListenableBuilder(
           listenable: _tasks,
           builder: (context, _) => _list(
             context,
-            width: listWidth,
+            width: constraints.maxWidth,
             compact: compact,
-            capture: compact
+            capture: compact && widget.showQuickCapture
                 ? Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: Space.gutter,
@@ -435,40 +443,26 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 : null,
           ),
         );
-        // The capture bar floats over the end of the list, which scrolls
-        // under it.
-        final list = compact
+        final list = compact || !widget.showQuickCapture
             ? taskList
-            : Stack(
+            : Column(
                 children: [
-                  Positioned.fill(child: taskList),
-                  PositionedDirectional(
-                    start: 0,
-                    end: 0,
-                    bottom: 0,
-                    child: _MeasureSize(
-                      onChange: (size) {
-                        if (size.height != _dockHeight) {
-                          setState(() => _dockHeight = size.height);
-                        }
-                      },
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            Space.gutter,
-                            0,
-                            Space.gutter,
-                            Space.md,
+                  Expanded(child: taskList),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Space.gutter,
+                        0,
+                        Space.gutter,
+                        Space.md,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: _maxListWidth,
                           ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: _maxListWidth,
-                              ),
-                              child: capture,
-                            ),
-                          ),
+                          child: capture,
                         ),
                       ),
                     ),
@@ -482,20 +476,15 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
           task: task,
           projects: widget.moveTargets(),
           labels: widget.labels,
+          tracker: TrackerScope.of(context),
           onResult: _editorResult,
         );
-        if (!wide) return editor;
-        // A standard side sheet: full height at the end edge, beside the
-        // list rather than over it.
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: list),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(0, 12, 12, 12),
-              child: SizedBox(width: _editorWidth, child: editor),
-            ),
-          ],
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: editor,
+          ),
         );
       },
     );
@@ -643,7 +632,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               child: ProjectBoard(
                 tasks: _tasks,
                 labels: widget.labels,
-                bottomInset: _dockHeight,
                 onToggle: _toggle,
                 onOpen: _open,
                 onMove: (task, sectionId, ids) =>
@@ -843,9 +831,8 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               ),
             ],
           ],
-          // Room to scroll the last task clear of the capture bar.
           SliverToBoxAdapter(
-            child: SizedBox(height: (capture == null ? _dockHeight : 0) + 24),
+            child: SizedBox(height: widget.showQuickCapture ? 24 : 96),
           ),
         ],
       ),
@@ -854,40 +841,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
 }
 
 /// The side sheet's width beside the list.
-const _editorWidth = 400.0;
-
-/// Reports its child's size after layout, so the list can leave room for
-/// the capture bar floating over it.
-class _MeasureSize extends SingleChildRenderObjectWidget {
-  const _MeasureSize({required this.onChange, required super.child});
-
-  final ValueChanged<Size> onChange;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderMeasureSize(onChange);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMeasureSize render) {
-    render.onChange = onChange;
-  }
-}
-
-class _RenderMeasureSize extends RenderProxyBox {
-  _RenderMeasureSize(this.onChange);
-
-  ValueChanged<Size> onChange;
-  Size? _last;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    if (size == _last) return;
-    _last = size;
-    final measured = size;
-    WidgetsBinding.instance.addPostFrameCallback((_) => onChange(measured));
-  }
-}
 
 /// Where no app bar names the project: how many tasks are open, and the
 /// completed-tasks toggle beside them.

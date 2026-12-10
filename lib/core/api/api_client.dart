@@ -1,4 +1,5 @@
 import 'package:menval/features/calendar_connections/calendar_connections.dart';
+import 'package:menval/features/calendar/calendar_events_controller.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 import 'package:menval/core/offline/offline_read_cache.dart';
 import 'package:menval/features/search/search.dart';
@@ -9,7 +10,6 @@ import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:menval/features/progress/progress.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:menval/features/auth/data/auth_models.dart';
@@ -218,7 +218,8 @@ class ApiClient
         ScrumApi,
         SearchApi,
         ExportApi,
-        CalendarConnectionsApi {
+        CalendarConnectionsApi,
+        CalendarEventsApi {
   ApiClient(this.baseUri, {http.Client? client, this.offlineCache})
     : _client = client ?? http.Client();
 
@@ -250,6 +251,14 @@ class ApiClient
 
   @override
   Future<Map<String, dynamic>> calendarRequest(
+    String token,
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) => searchRequest(token, method, path, body: body);
+
+  @override
+  Future<Map<String, dynamic>> eventRequest(
     String token,
     String method,
     String path, {
@@ -340,49 +349,8 @@ class ApiClient
 
   static const _timeout = Duration(seconds: 20);
 
-  /// Invalidates progress after server-confirmed task/project mutations.
-  final progressChanges = ValueNotifier<int>(0);
-
-  Future<PersonalProgress> loadProgress(String token, String timezone) async =>
-      PersonalProgress.fromJson(
-        await _send(
-              'GET',
-              '/api/v1/progress',
-              token: token,
-              query: {'timezone': timezone},
-            )
-            as Map<String, dynamic>,
-      );
-
-  Future<PersonalProgress> saveProgressGoal(
-    String token,
-    String timezone,
-    int days,
-  ) async => PersonalProgress.fromJson(
-    await _send(
-          'PATCH',
-          '/api/v1/progress',
-          token: token,
-          query: {'timezone': timezone},
-          body: {'weekly_goal': days},
-        )
-        as Map<String, dynamic>,
-  );
-
-  Future<PersonalProgress> saveWeeklyChallenge(
-    String token,
-    String timezone,
-    int target,
-  ) async => PersonalProgress.fromJson(
-    await _send(
-          'PATCH',
-          '/api/v1/progress/challenge',
-          token: token,
-          query: {'timezone': timezone},
-          body: {'target': target},
-        )
-        as Map<String, dynamic>,
-  );
+  /// Signals server-confirmed task/project mutations.
+  final taskChanges = ValueNotifier<int>(0);
 
   Future<void> checkHealth() async {
     await _send('GET', '/api/v1/health');
@@ -724,6 +692,16 @@ class ApiClient
     return AuthSession.fromJson(decoded as Map<String, dynamic>);
   }
 
+  /// Upgrade a still-valid pre-refresh-token session on app startup.
+  Future<AuthSession> renewSession(String accessToken) async {
+    final result = await _send(
+      'POST',
+      '/api/v1/auth/renew',
+      token: accessToken,
+    );
+    return AuthSession.fromJson(result as Map<String, dynamic>);
+  }
+
   Future<AuthSession> refreshSession(String refreshToken) async {
     final result = await _send(
       'POST',
@@ -834,7 +812,7 @@ class ApiClient
           (path.startsWith('/api/v1/tasks') ||
               path.startsWith('/api/v1/projects') ||
               path.startsWith('/api/v1/sections'))) {
-        progressChanges.value++;
+        taskChanges.value++;
       }
       return decoded;
     }
@@ -864,6 +842,9 @@ class ApiClient
       return 'رمز عبور باید بین ۸ تا ۷۲ کاراکتر باشد.';
     }
     if (code == 'habit_limit_reached') return 'تعداد عادت‌ها به سقف رسیده است.';
+    if (code == 'invalid_loop_export') {
+      return 'این فایل، خروجی CSV قابل‌ورود Loop نیست یا نام عادت‌ها تکراری است.';
+    }
     if (code == 'invalid_habit') return 'مشخصات عادت درست نیست.';
     if (code == 'invalid_habit_entry') return 'این روز را نمی‌توان ثبت کرد.';
     if (status == 401) return 'نشست شما منقضی شده است. دوباره وارد شوید.';

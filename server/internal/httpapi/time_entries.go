@@ -36,7 +36,7 @@ func timeHandler(auth *authHandler, data timeStore) http.HandlerFunc {
 				writeError(w, 400, "invalid_timezone")
 				return
 			}
-			from, to := store.ProgressWeek(time.Now(), zone)
+			from, to := store.TimeReportWeek(time.Now(), zone)
 			if r.URL.Query().Get("taskId") != "" {
 				from = time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)
 				to = time.Now()

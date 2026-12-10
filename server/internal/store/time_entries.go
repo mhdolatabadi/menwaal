@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/jackc/pgx/v5"
 	"time"
+	_ "time/tzdata"
 )
 
 var ErrTimeNotFound = errors.New("time entry not found")
@@ -213,4 +214,12 @@ func (s *Store) TimeReport(ctx context.Context, owner string, from, to time.Time
 		p.TodaySeconds += day
 	}
 	return p, groups.Err()
+}
+
+// Weeks start Saturday at midnight in the requested IANA time zone.
+func TimeReportWeek(now time.Time, zone *time.Location) (time.Time, time.Time) {
+	local := now.In(zone)
+	start := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, zone)
+	start = start.AddDate(0, 0, -(int(local.Weekday())+1)%7)
+	return start, start.AddDate(0, 0, 7)
 }

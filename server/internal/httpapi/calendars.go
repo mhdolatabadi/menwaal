@@ -3,6 +3,8 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
+	"html"
 	"net/http"
 	"time"
 
@@ -19,6 +21,12 @@ func calendarError(w http.ResponseWriter, e error) {
 		writeError(w, 409, "calendar_state_conflict")
 	case errors.Is(e, cal.ErrLimit):
 		writeError(w, 409, "calendar_limit_reached")
+	case errors.Is(e, cal.ErrWriteConsent):
+		writeError(w, 403, "calendar_write_consent_required")
+	case errors.Is(e, cal.ErrSyncConflict):
+		writeError(w, 409, "calendar_sync_conflict")
+	case errors.Is(e, cal.ErrRemoteGone):
+		writeError(w, 409, "calendar_sync_event_missing")
 	case errors.Is(e, cal.ErrReconnect):
 		writeError(w, 409, "calendar_reconnect_required")
 	default:
@@ -36,13 +44,13 @@ func calendarRoutes(mux *http.ServeMux, auth *authHandler, s *cal.Service) {
 		connections := []cal.Connection{}
 		if s != nil {
 			var e error
-			connections, e = s.Repo.List(r.Context(), u.ID)
+			connections, e = s.Connections(r.Context(), u.ID)
 			if e != nil {
 				calendarError(w, e)
 				return
 			}
 		}
-		writeJSON(w, 200, map[string]any{"configured": s != nil, "connections": connections})
+		writeJSON(w, 200, map[string]any{"configured": s != nil, "connections": connections, "write_consent_enabled": s != nil && s.Config.WriteConsentEnabled})
 	})
 	if s == nil {
 		return
@@ -58,13 +66,14 @@ func calendarRoutes(mux *http.ServeMux, auth *authHandler, s *cal.Service) {
 			return
 		}
 		in, ok := decodeTaskRequest[struct {
-			Client  string `json:"client"`
-			Consent bool   `json:"consent"`
+			Client      string `json:"client"`
+			Consent     bool   `json:"consent"`
+			WriteAccess bool   `json:"write_access"`
 		}](w, r)
 		if !ok {
 			return
 		}
-		start, e := s.Begin(r.Context(), u.ID, in.Client, in.Consent)
+		start, e := s.Begin(r.Context(), u.ID, in.Client, in.Consent, in.WriteAccess)
 		if e != nil {
 			calendarError(w, e)
 			return
@@ -93,12 +102,67 @@ func calendarRoutes(mux *http.ServeMux, auth *authHandler, s *cal.Service) {
 		http.SetCookie(w, &http.Cookie{Name: "__Host-farash-calendar", Value: "", Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
-		destination, e := s.Callback(ctx, r.URL.Query().Get("state"), cookie.Value, r.URL.Query().Get("code"), r.URL.Query().Get("error"))
+		completion, e := s.Callback(ctx, r.URL.Query().Get("state"), cookie.Value, r.URL.Query().Get("code"), r.URL.Query().Get("error"))
 		if e != nil {
 			calendarError(w, e)
 			return
 		}
-		http.Redirect(w, r, destination, http.StatusSeeOther)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+		fmt.Fprintf(w, `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تأیید اتصال Google</title><h1>تأیید اتصال Google</h1><p>این کد موقت را در برنامه وارد کنید.</p><p><code dir="ltr" id="completion-code">%s</code></p></html>`, html.EscapeString(completion))
+	})
+	completionLimits := newRateLimiter(10, time.Minute)
+	mux.HandleFunc("POST /api/v1/calendar-connections/google/complete", func(w http.ResponseWriter, r *http.Request) {
+		u, ok := auth.authenticate(w, r)
+		if !ok {
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		if !completionLimits.allow(u.ID) {
+			writeError(w, 429, "rate_limited")
+			return
+		}
+		in, ok := decodeTaskRequest[struct {
+			Code string `json:"completion_code"`
+		}](w, r)
+		if !ok {
+			return
+		}
+		connection, e := s.Complete(r.Context(), u.ID, in.Code)
+		if e != nil {
+			calendarError(w, e)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"connection": connection})
+	})
+	mux.HandleFunc("POST /api/v1/calendar-connections/{id}/sync-event", func(w http.ResponseWriter, r *http.Request) {
+		u, ok := auth.authenticate(w, r)
+		if !ok {
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		if !limits.allow(u.ID) {
+			writeError(w, 429, "rate_limited")
+			return
+		}
+		in, ok := decodeTaskRequest[struct {
+			EventID    string `json:"event_id"`
+			CalendarID string `json:"calendar_id"`
+		}](w, r)
+		if !ok {
+			return
+		}
+		if in.EventID == "" || len(in.EventID) > 100 || in.CalendarID == "" || len(in.CalendarID) > 100 {
+			calendarError(w, cal.ErrInvalid)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+		defer cancel()
+		if e := s.SyncNativeEvent(ctx, u.ID, r.PathValue("id"), in.CalendarID, in.EventID); e != nil {
+			calendarError(w, e)
+			return
+		}
+		writeJSON(w, 200, map[string]bool{"synced": true})
 	})
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		u, ok := auth.authenticate(w, r)

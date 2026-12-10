@@ -1,25 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:menval/app/soft.dart';
 
-/// The app's mark: a check in a rounded square of the primary color.
+/// The simple checkmark beside «منوال» in the header.
 class MenvalMark extends StatelessWidget {
   const MenvalMark({super.key, this.size = 28});
+
   final double size;
+
   @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: c.primary,
-          borderRadius: BorderRadius.circular(size * .28),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _MenvalMarkPainter(
+          Theme.of(context).brightness == Brightness.dark
+              ? Theme.of(context).colorScheme.onSurface
+              : Colors.black,
         ),
-        child: Icon(Icons.check_rounded, size: size * .72, color: c.onPrimary),
       ),
-    );
+    ),
+  );
+}
+
+class _MenvalMarkPainter extends CustomPainter {
+  const _MenvalMarkPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 292;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 48 * scale
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path()
+      ..moveTo(42 * scale, 150 * scale)
+      ..lineTo(114 * scale, 222 * scale)
+      ..lineTo(250 * scale, 70 * scale);
+    canvas.drawPath(path, paint);
   }
+
+  @override
+  bool shouldRepaint(covariant _MenvalMarkPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// A raised soft tile with a hairline edge: the one container on the

@@ -1,29 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:menval/app/soft.dart';
+import 'package:menval/app/spacing.dart';
+import 'package:menval/app/surfaces.dart';
 
-/// Full-screen loading state that matches the web splash in web/index.html,
-/// so startup looks like one continuous screen.
+/// Matches the web splash so the first Flutter frame keeps the startup look.
 class AppLoadingScreen extends StatelessWidget {
   const AppLoadingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: Soft.ground(context),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.all(Radius.circular(16)),
-              child: Image(
-                image: AssetImage('assets/icon/menval.png'),
-                width: 72,
-                height: 72,
-              ),
-            ),
-            SizedBox(height: 24),
+            const MenvalMark(size: 64),
+            const SizedBox(height: Space.lg + Space.xs),
             SizedBox.square(
               dimension: 32,
-              child: CircularProgressIndicator(strokeWidth: 3),
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: scheme.primary,
+                backgroundColor: scheme.outlineVariant,
+                value: MediaQuery.disableAnimationsOf(context) ? .25 : null,
+                semanticsLabel: 'در حال بارگذاری منوال',
+              ),
             ),
           ],
         ),

@@ -26,8 +26,8 @@ func random() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(b), e
 }
 func Hash(s string) string { v := sha256.Sum256([]byte(s)); return hex.EncodeToString(v[:]) }
-func (s *Service) Begin(ctx context.Context, owner, client string, consent bool) (string, error) {
-	if client != "web" && client != "android" {
+func (s *Service) Begin(ctx context.Context, owner, client string, consent, writeAccess bool) (string, error) {
+	if (client != "web" && client != "android") || (writeAccess && !s.Config.WriteConsentEnabled) {
 		return "", ErrInvalid
 	}
 	ticket, e := random()
@@ -42,7 +42,7 @@ func (s *Service) Begin(ctx context.Context, owner, client string, consent bool)
 	if e != nil {
 		return "", e
 	}
-	if e = s.Repo.Begin(ctx, owner, Hash(ticket), encrypted, client, consent); e != nil {
+	if e = s.Repo.Begin(ctx, owner, Hash(ticket), encrypted, client, consent, writeAccess); e != nil {
 		return "", e
 	}
 	return s.Config.Origin() + "/api/v1/calendar-authorize/start?ticket=" + url.QueryEscape(ticket), nil
@@ -63,12 +63,15 @@ func (s *Service) Start(ctx context.Context, ticket string) (authorize, cookie s
 	if e != nil {
 		return "", "", e
 	}
+	if a.WriteAccess && !s.Config.WriteConsentEnabled {
+		return "", "", ErrInvalid
+	}
 	verifier, e := s.Config.Open(a.Owner, "authorization", a.Verifier)
 	if e != nil {
 		return "", "", e
 	}
 	challenge := sha256.Sum256(verifier)
-	return s.Provider.AuthorizeURL(state, base64.RawURLEncoding.EncodeToString(challenge[:]), a.Consent), browser, nil
+	return s.Provider.AuthorizeURL(state, base64.RawURLEncoding.EncodeToString(challenge[:]), a.Consent, a.WriteAccess), browser, nil
 }
 func (s *Service) Callback(ctx context.Context, state, browser, code, providerError string) (string, error) {
 	if len(state) != 43 || len(browser) != 43 {
@@ -81,6 +84,9 @@ func (s *Service) Callback(ctx context.Context, state, browser, code, providerEr
 	if providerError != "" || code == "" || len(code) > 4096 {
 		return "", ErrInvalid
 	}
+	if a.WriteAccess && !s.Config.WriteConsentEnabled {
+		return "", ErrInvalid
+	}
 	verifier, e := s.Config.Open(a.Owner, "authorization", a.Verifier)
 	if e != nil {
 		return "", e
@@ -89,9 +95,10 @@ func (s *Service) Callback(ctx context.Context, state, browser, code, providerEr
 	if e != nil {
 		return "", e
 	}
-	if !hasScopes(t.Scope) || t.Access == "" || t.Refresh == "" {
+	if !hasScopes(t.Scope) || t.Access == "" || t.Refresh == "" || (a.WriteAccess && !hasWriteScope(t.Scope)) {
 		return "", ErrReconnect
 	}
+	t.WriteAuthorized = a.WriteAccess
 	id, e := random()
 	if e != nil {
 		return "", e
@@ -104,14 +111,71 @@ func (s *Service) Callback(ctx context.Context, state, browser, code, providerEr
 	if e != nil {
 		return "", e
 	}
-	if _, e = s.Repo.Save(ctx, a.Owner, a.Epoch, id, encrypted); e != nil {
+	completions, ok := s.Repo.(completionRepository)
+	if !ok {
+		return "", ErrProvider
+	}
+	completion, e := random()
+	if e != nil {
 		return "", e
 	}
-	if a.Client == "android" {
-		return s.Config.AndroidReturnURL, nil
+	if e = completions.StageGoogleCompletion(ctx, a.Owner, Hash(completion), a.Epoch, id, encrypted); e != nil {
+		return "", e
 	}
-	return s.Config.WebReturnURL, nil
+	return completion, nil
 }
+
+type completionRepository interface {
+	StageGoogleCompletion(context.Context, string, string, int64, string, []byte) error
+	ConsumeGoogleCompletion(context.Context, string, string) (int64, string, []byte, error)
+}
+
+func (s *Service) Complete(ctx context.Context, owner, code string) (Connection, error) {
+	completions, ok := s.Repo.(completionRepository)
+	if !ok || len(code) != 43 {
+		return Connection{}, ErrInvalid
+	}
+	epoch, id, credentials, err := completions.ConsumeGoogleCompletion(ctx, owner, Hash(code))
+	if err != nil {
+		return Connection{}, err
+	}
+	connection := Connection{Owner: owner, ID: id, Credentials: credentials}
+	token, err := s.token(connection)
+	if err != nil {
+		return Connection{}, err
+	}
+	if token.WriteAuthorized && !s.Config.WriteConsentEnabled {
+		return Connection{}, ErrWriteConsent
+	}
+	saved, err := s.Repo.Save(ctx, owner, epoch, id, credentials)
+	if err == nil {
+		saved.WriteAuthorized = token.WriteAuthorized
+	}
+	return saved, err
+}
+
+func (s *Service) Connections(ctx context.Context, owner string) ([]Connection, error) {
+	connections, err := s.Repo.List(ctx, owner)
+	if err != nil || !s.Config.WriteConsentEnabled {
+		return connections, err
+	}
+	for i, entry := range connections {
+		if entry.Status == "connected" {
+			current, err := s.Repo.Get(ctx, owner, entry.ID)
+			if err == ErrNotFound {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			token, err := s.token(current)
+			connections[i].WriteAuthorized = err == nil && current.Status == "connected" &&
+				token.WriteAuthorized && hasWriteScope(token.Scope)
+		}
+	}
+	return connections, nil
+}
+
 func (s *Service) lock(id string) func() {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(id))
@@ -144,6 +208,7 @@ func (s *Service) refresh(ctx context.Context, c Connection, t Token) (Token, er
 	if !hasScopes(next.Scope) {
 		return Token{}, ErrReconnect
 	}
+	next.WriteAuthorized = t.WriteAuthorized && hasWriteScope(next.Scope)
 	b, e := json.Marshal(next)
 	if e != nil {
 		return Token{}, e

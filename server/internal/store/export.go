@@ -53,7 +53,7 @@ func (s *Store) ExportAccount(ctx context.Context, owner string) ([]byte, error)
 	}
 	defer tx.Rollback(ctx)
 	document := accountExport{Format: "farash-export", Version: 1, Records: map[string][]json.RawMessage{}}
-	err = tx.QueryRow(ctx, `SELECT transaction_timestamp(),jsonb_build_object('weekly_active_days',weekly_active_days,'weekly_task_goal',weekly_task_goal) FROM users WHERE id=$1`, owner).Scan(&document.ExportedAt, &document.Preferences)
+	err = tx.QueryRow(ctx, `SELECT transaction_timestamp(),'{}'::jsonb FROM users WHERE id=$1`, owner).Scan(&document.ExportedAt, &document.Preferences)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrUserNotFound
 	}

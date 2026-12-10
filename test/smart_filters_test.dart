@@ -100,10 +100,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
     expect(find.text('فیلترها'), findsOneWidget);
+    // The compact shell can place the saved filter below the visible fold.
+    // Scroll it into the hit-testable viewport before exercising navigation.
+    await tester.ensureVisible(find.byKey(const ValueKey('filter-f1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('filter-f1')));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'تماس‌ها'), findsOneWidget);
+    // The redesigned shell embeds search without requiring a nested AppBar.
+    // Verify that the saved filter opened the actual search workspace.
+    expect(find.byType(SearchWorkspace), findsOneWidget);
     expect(tasks.searches.last.queryParameters['q'], '@تلفن');
     expect(tasks.searches.last.queryParameters['sort'], 'priority');
     expect(find.text('گروه: پروژه'), findsOneWidget);
