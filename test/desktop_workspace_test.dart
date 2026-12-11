@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:menwaal/app/app_theme.dart';
 import 'package:menwaal/app/controls.dart';
 import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/app/spacing.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
@@ -173,6 +174,9 @@ void main() {
       matching: find.byType(SoftTile),
     );
     expect(tester.widget<SoftTile>(row).radius, well.radius);
+    final firstRow = tester.getRect(find.byType(TaskTile).at(0));
+    final secondRow = tester.getRect(find.byType(TaskTile).at(1));
+    expect(secondRow.top - firstRow.bottom, 2 * Space.xs);
     final position = tester.getCenter(add);
 
     await tester.drag(list, const Offset(0, -450));

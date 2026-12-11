@@ -518,7 +518,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   }
 
   Widget _taskSurface({required Widget child, Color? color}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 3),
+    padding: const EdgeInsets.symmetric(
+      horizontal: Space.sm,
+      vertical: Space.xs,
+    ),
     child: SoftTile(
       radius: Soft.controlRadius,
       depth: 1.5,
@@ -765,7 +768,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 sliver: SoftSliverWell(
                   radius: Soft.controlRadius,
                   sliver: SliverPadding(
-                    padding: const EdgeInsets.only(top: Space.xs),
+                    padding: const EdgeInsets.symmetric(vertical: Space.xs),
                     sliver: SliverReorderableList(
                       itemCount: rows.length,
                       onReorderItem: (from, to) => _onReorder(rows, from, to),
@@ -883,20 +886,23 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   ),
                   sliver: SoftSliverWell(
                     radius: Soft.controlRadius,
-                    sliver: SliverList.list(
-                      children: [
-                        for (final task in visibleDone)
-                          _taskSurface(
-                            child: TaskTile(
-                              key: ValueKey('done-${task.id}'),
-                              dense: true,
-                              task: task,
-                              divider: false,
-                              onToggle: () => _toggle(task),
-                              onOpen: () => _open(task),
+                    sliver: SliverPadding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                      sliver: SliverList.list(
+                        children: [
+                          for (final task in visibleDone)
+                            _taskSurface(
+                              child: TaskTile(
+                                key: ValueKey('done-${task.id}'),
+                                dense: true,
+                                task: task,
+                                divider: false,
+                                onToggle: () => _toggle(task),
+                                onOpen: () => _open(task),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

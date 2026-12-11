@@ -40,6 +40,13 @@ This file defines the standing rules for every contributor and coding agent work
 - Reuse the surface and corner tokens. Match the sizes and corner radii of peer controls and align them with their content. Use a different shape only when it communicates a distinct role, such as a circular completion mark.
 - Review depth and state in both light and dark, on wide and narrow layouts, including long scrolled lists. Apply this mapping to new UI and to adjacent elements when editing an existing surface.
 
+## Spacing and Padding
+
+- Use the shared `Space` scale for gutters, gaps, and padding. Align related surfaces to the same content edges using directional insets.
+- Leave padding between a container edge and its content. Use a consistent gap between peer items and a larger gap between groups. Check the first and last item as well as interior rows.
+- Preserve separation at narrow widths, with large text, and around focused or pressed controls. Wrap or reflow when space runs out. Keep safe areas and touch target sizes intact.
+- Check these relationships in review captures and assert critical gaps in layout tests when changing shared or repeated components.
+
 ## Recurring UI and Performance Review
 
 - For visual changes, use [DESIGN.md](DESIGN.md) and review the affected entry point, its shared components, and their callers. Apply the review matrix in [docs/design/ui-review.md](docs/design/ui-review.md) to releases and changes that affect the whole shell.
