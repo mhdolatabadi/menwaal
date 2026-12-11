@@ -445,7 +445,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 : null,
           ),
         );
-        final list = compact || !widget.showQuickCapture
+        final footer =
+            widget.listFooter ??
+            (!compact && widget.showQuickCapture ? capture : null);
+        final list = footer == null
             ? taskList
             : Column(
                 children: [
@@ -455,7 +458,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
                         Space.gutter,
-                        0,
+                        Space.sm,
                         Space.gutter,
                         Space.md,
                       ),
@@ -464,7 +467,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                           constraints: const BoxConstraints(
                             maxWidth: _maxListWidth,
                           ),
-                          child: capture,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: footer,
+                          ),
                         ),
                       ),
                     ),
@@ -837,25 +843,12 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               ),
             ],
           ],
-          if (widget.listFooter case final footer?)
-            pad(
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    Space.gutter,
-                    Space.sm,
-                    Space.gutter,
-                    0,
-                  ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: footer,
-                  ),
-                ),
-              ),
-            ),
           SliverToBoxAdapter(
-            child: SizedBox(height: widget.showQuickCapture ? 24 : 96),
+            child: SizedBox(
+              height: widget.showQuickCapture || widget.listFooter != null
+                  ? 24
+                  : 96,
+            ),
           ),
         ],
       ),
