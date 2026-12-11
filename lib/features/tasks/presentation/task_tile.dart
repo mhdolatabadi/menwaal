@@ -201,12 +201,20 @@ class TaskTile extends StatelessWidget {
                       task.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        decoration: done ? TextDecoration.lineThrough : null,
-                        color: done
-                            ? theme.colorScheme.onSurfaceVariant
-                            : theme.colorScheme.onSurface,
-                      ),
+                      style:
+                          (dense
+                                  ? theme.textTheme.bodyMedium
+                                  : theme.textTheme.bodyLarge)
+                              ?.copyWith(
+                                height: dense ? 1.4 : null,
+                                fontWeight: dense ? FontWeight.w500 : null,
+                                decoration: done
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                                color: done
+                                    ? theme.colorScheme.onSurfaceVariant
+                                    : theme.colorScheme.onSurface,
+                              ),
                     ),
                     if (stamped) ...[
                       const SizedBox(height: 4),

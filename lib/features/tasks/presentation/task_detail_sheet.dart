@@ -310,14 +310,10 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
             buildCounter: _counterNearLimit,
             minLines: 1,
             maxLines: 4,
-            style:
-                (side
-                        ? theme.textTheme.titleMedium
-                        : theme.textTheme.headlineSmall)
-                    ?.copyWith(
-                      fontFamily: 'Vazirmatn',
-                      fontWeight: FontWeight.w700,
-                    ),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.4,
+            ),
             decoration: _bare(theme, 'عنوان کار'),
             validator: (value) =>
                 (value ?? '').trim().isEmpty ? 'عنوان کار را بنویسید.' : null,
@@ -376,6 +372,9 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                           initialValue: _projectId,
                           isExpanded: true,
                           decoration: _bareChoice,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
                           items: [
                             for (final p in targets)
                               DropdownMenuItem(
@@ -421,6 +420,9 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                           initialValue: _sectionId,
                           isExpanded: true,
                           decoration: _bareChoice,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
                           items: [
                             const DropdownMenuItem<String?>(
                               value: null,
@@ -928,7 +930,11 @@ class _ActionRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: color),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -967,7 +973,13 @@ class _PropertyRow extends StatelessWidget {
             children: [
               Icon(icon, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
-              Text(label, style: theme.textTheme.bodyLarge),
+              Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
             ],
           );
           if ((!expand && constraints.maxWidth < 480) ||
@@ -1022,7 +1034,7 @@ class _ScheduleRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   text,
-                  style: theme.textTheme.bodyLarge,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

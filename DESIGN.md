@@ -50,6 +50,9 @@ Rows rise slightly inside the inset list. The frame, rows and rectangular
 controls on the task-list page share the 12px corner radius. Desktop list
 actions use matching 48px icon targets, with visible focus and action tooltips.
 Keep the toolbar and the persistent add control aligned with the list edges.
+The desktop tasks heading is 22px, the editor title is 16px, and dense task
+titles, property values and actions use a 14px body role. Secondary details
+use the smaller theme role. Preserve system text scaling in both editor forms.
 An opened task replaces the list inside the workspace. Its title, properties,
 checklist, subtasks and save actions share one inset panel. Starting capture
 or leaving the workspace protects unsaved edits. Today’s habit control rises

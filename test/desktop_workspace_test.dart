@@ -203,6 +203,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TaskDetailEditor), findsOneWidget);
       expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
+      final editorTitle = tester.widget<TextFormField>(
+        find.byKey(const ValueKey('task-title')),
+      );
+      final titleField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('task-title')),
+          matching: find.byType(TextField),
+        ),
+      );
+      final property = tester.widget<Text>(find.text('اولویت'));
+      final rowTitle = tester.widget<Text>(
+        find.descendant(
+          of: find.byType(TaskTile).first,
+          matching: find.text('مرور طراحی منوال'),
+        ),
+      );
+      expect(editorTitle.controller!.text, rowTitle.data);
+      expect(
+        titleField.style!.fontSize,
+        greaterThan(property.style!.fontSize!),
+      );
+      expect(property.style!.fontSize, rowTitle.style!.fontSize);
       final listRow = tester.getRect(find.byType(TaskTile).first);
       final editor = tester.getRect(find.byType(TaskDetailEditor));
       expect(editor.right, lessThanOrEqualTo(listRow.left));
@@ -213,7 +235,7 @@ void main() {
       );
       await tester.enterText(
         find.byKey(const ValueKey('task-title')),
-        'پیش‌نویس طراحی',
+        'پیش‌نویس طراحی API و مستندات فنی بخش همگام‌سازی',
       );
       await tester.pumpAndSettle();
       await _capture(tester, key, 'workspace-detail-draft-1440-light');
@@ -227,7 +249,7 @@ void main() {
             .widget<TextFormField>(find.byKey(const ValueKey('task-title')))
             .controller!
             .text,
-        'پیش‌نویس طراحی',
+        'پیش‌نویس طراحی API و مستندات فنی بخش همگام‌سازی',
       );
       await tester.tap(find.byTooltip('بستن ویرایشگر'));
       await tester.pumpAndSettle();
