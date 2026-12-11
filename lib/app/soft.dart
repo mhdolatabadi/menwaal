@@ -7,6 +7,14 @@ import 'package:menwaal/app/press_depth.dart';
 /// never depends on a shadow alone.
 abstract final class Soft {
   static const tileRadius = 22.0;
+  static const controlRadius = 12.0;
+  static const iconButtonStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(controlRadius)),
+      ),
+    ),
+  );
 
   /// The ground the main destinations are painted on.
   static Color ground(BuildContext context) =>
@@ -51,10 +59,10 @@ abstract final class Soft {
   }
 
   /// Background for a scrolling well. The inset lighting paints above rows.
-  static BoxDecoration wellDecoration(BuildContext context) {
+  static BoxDecoration wellDecoration(BuildContext context, double radius) {
     return BoxDecoration(
       color: inset(context),
-      borderRadius: BorderRadius.circular(tileRadius),
+      borderRadius: BorderRadius.circular(radius),
       border: Border.fromBorderSide(hairline(context)),
     );
   }
@@ -66,22 +74,27 @@ abstract final class Soft {
 
 /// A scrolling well that preserves the child sliver's lazy layout.
 class SoftSliverWell extends StatelessWidget {
-  const SoftSliverWell({super.key, required this.sliver});
+  const SoftSliverWell({
+    super.key,
+    required this.sliver,
+    this.radius = Soft.tileRadius,
+  });
 
   final Widget sliver;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final colors = MenvalPaletteColors.of(context);
     return DecoratedSliver(
-      decoration: Soft.wellDecoration(context),
+      decoration: Soft.wellDecoration(context, radius),
       sliver: DecoratedSliver(
         position: DecorationPosition.foreground,
         decoration: _InsetDecoration(
           MenvalInsetPainter(
             light: colors.softLight,
             shade: colors.softShade,
-            borderRadius: BorderRadius.circular(Soft.tileRadius),
+            borderRadius: BorderRadius.circular(radius),
             depth: 5,
             blur: 5,
           ),

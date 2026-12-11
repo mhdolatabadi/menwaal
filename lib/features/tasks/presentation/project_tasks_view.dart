@@ -28,6 +28,7 @@ import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 
 /// Readable width for the task list on wide screens.
 const _maxListWidth = 760.0;
+const _listGutter = Space.gutter - 2;
 const _completedBatchSize = 5;
 
 /// A project's tasks, grouped by section, with quick add at the bottom.
@@ -459,15 +460,15 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                     top: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        Space.gutter,
+                        _listGutter,
                         Space.sm,
-                        Space.gutter,
+                        _listGutter,
                         Space.md,
                       ),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
-                            maxWidth: _maxListWidth,
+                            maxWidth: _maxListWidth - 2 * _listGutter,
                           ),
                           child: Align(
                             alignment: AlignmentDirectional.centerStart,
@@ -503,7 +504,11 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
 
   Widget _toolbarSurface({required Widget child, bool inset = false}) {
     return inset
-        ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: child)
+        ? SoftWell(
+            radius: Soft.controlRadius,
+            padding: EdgeInsets.zero,
+            child: child,
+          )
         : SoftTile(
             radius: 12,
             depth: 3,
@@ -511,6 +516,17 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
             child: child,
           );
   }
+
+  Widget _taskSurface({required Widget child, Color? color}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 3),
+    child: SoftTile(
+      radius: Soft.controlRadius,
+      depth: 1.5,
+      padding: EdgeInsets.zero,
+      color: color,
+      child: child,
+    ),
+  );
 
   Widget _list(
     BuildContext context, {
@@ -582,22 +598,24 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     final completedLabel = showingCompleted
         ? 'پنهان کردن انجام‌شده‌ها'
         : 'نمایش انجام‌شده‌ها';
-    final completedToggle = Tooltip(
-      message: completedLabel,
-      excludeFromSemantics: true,
-      child: Semantics(
-        toggled: showingCompleted,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: (width * .52).clamp(0, 240)),
-          child: _toolbarSurface(
-            inset: showingCompleted,
-            child: TextButton(
-              onPressed: () {
-                _completedLimit = _completedBatchSize;
-                _run(() => _tasks.setShowCompleted(!showingCompleted));
-              },
-              child: Text(completedLabel, textAlign: TextAlign.center),
+    final completedToggle = Semantics(
+      toggled: showingCompleted,
+      child: _toolbarSurface(
+        inset: showingCompleted,
+        child: SizedBox.square(
+          dimension: 48,
+          child: IconButton(
+            tooltip: completedLabel,
+            style: Soft.iconButtonStyle,
+            icon: Icon(
+              showingCompleted
+                  ? Icons.check_circle
+                  : Icons.check_circle_outline,
             ),
+            onPressed: () {
+              _completedLimit = _completedBatchSize;
+              _run(() => _tasks.setShowCompleted(!showingCompleted));
+            },
           ),
         ),
       ),
@@ -605,14 +623,18 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     final board = _layout == ProjectLayout.board;
     final layoutToggle = _toolbarSurface(
       inset: board,
-      child: IconButton(
-        key: const ValueKey('layout-toggle'),
-        tooltip: board ? 'نمایش فهرست' : 'نمایش بورد',
-        icon: Icon(
-          board ? Icons.view_list_outlined : Icons.view_kanban_outlined,
+      child: SizedBox.square(
+        dimension: 48,
+        child: IconButton(
+          key: const ValueKey('layout-toggle'),
+          style: Soft.iconButtonStyle,
+          tooltip: board ? 'نمایش فهرست' : 'نمایش بورد',
+          icon: Icon(
+            board ? Icons.view_list_outlined : Icons.view_kanban_outlined,
+          ),
+          onPressed: () =>
+              _setLayout(board ? ProjectLayout.list : ProjectLayout.board),
         ),
-        onPressed: () =>
-            _setLayout(board ? ProjectLayout.list : ProjectLayout.board),
       ),
     );
     final actions = [
@@ -694,13 +716,14 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               // holding one quiet line instead of rows.
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
-                  inset + Space.gutter - 2,
+                  inset + _listGutter,
                   Space.xs,
-                  inset + Space.gutter - 2,
+                  inset + _listGutter,
                   0,
                 ),
                 sliver: SliverToBoxAdapter(
                   child: SoftWell(
+                    radius: Soft.controlRadius,
                     padding: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -738,10 +761,9 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               SliverPadding(
                 // Rows carry the gutter themselves, inside one well on the
                 // soft ground.
-                padding: EdgeInsets.symmetric(
-                  horizontal: inset + Space.gutter - 2,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: inset + _listGutter),
                 sliver: SoftSliverWell(
+                  radius: Soft.controlRadius,
                   sliver: SliverPadding(
                     padding: const EdgeInsets.only(top: Space.xs),
                     sliver: SliverReorderableList(
@@ -753,10 +775,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                           entering: _entering.remove(task.id),
                           leaving: _leaving.containsKey(task.id),
                           onExited: () => _leaving[task.id]?.complete(),
-                          child: Material(
+                          child: _taskSurface(
                             color: _selected.contains(task.id)
                                 ? theme.colorScheme.secondaryContainer
-                                : Colors.transparent,
+                                : null,
                             child: HoverRegion(
                               child: TaskTile(
                                 selected: _selected.contains(task.id),
@@ -767,7 +789,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                                     : task,
                                 stamped: _leaving.containsKey(task.id),
                                 dense: true,
-                                divider: index < rows.length - 1,
+                                divider: false,
                                 labels: [
                                   for (final id in task.labelIds)
                                     ?widget.labels?.byId(id),
@@ -857,19 +879,22 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               if (visibleDone.isNotEmpty)
                 SliverPadding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: inset + Space.gutter - 2,
+                    horizontal: inset + _listGutter,
                   ),
                   sliver: SoftSliverWell(
+                    radius: Soft.controlRadius,
                     sliver: SliverList.list(
                       children: [
                         for (final task in visibleDone)
-                          TaskTile(
-                            key: ValueKey('done-${task.id}'),
-                            dense: true,
-                            task: task,
-                            divider: task != visibleDone.last,
-                            onToggle: () => _toggle(task),
-                            onOpen: () => _open(task),
+                          _taskSurface(
+                            child: TaskTile(
+                              key: ValueKey('done-${task.id}'),
+                              dense: true,
+                              task: task,
+                              divider: false,
+                              onToggle: () => _toggle(task),
+                              onOpen: () => _open(task),
+                            ),
                           ),
                       ],
                     ),
@@ -924,10 +949,10 @@ class _ListHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
-        Space.gutter,
+        _listGutter,
         Space.sm,
-        Space.xs,
-        Space.xs,
+        _listGutter,
+        Space.sm,
       ),
       child: Row(
         children: [

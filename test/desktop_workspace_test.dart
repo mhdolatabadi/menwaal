@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:menwaal/app/app_theme.dart';
 import 'package:menwaal/app/controls.dart';
+import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
@@ -150,7 +151,7 @@ void main() {
       false,
       extraTasks: 40,
     );
-    final add = find.text('افزودن کار').hitTestable();
+    final add = find.byTooltip('کار جدید').hitTestable();
     final list = find
         .descendant(
           of: find.byType(ProjectTasksView),
@@ -158,6 +159,20 @@ void main() {
         )
         .first;
     expect(add, findsOneWidget);
+    for (final control in [
+      add,
+      find.byTooltip('نمایش بورد'),
+      find.byTooltip('نمایش انجام‌شده‌ها'),
+    ]) {
+      expect(tester.getSize(control), const Size(48, 48));
+    }
+    final well = tester.widget<SoftSliverWell>(find.byType(SoftSliverWell));
+    expect(well.radius, Soft.controlRadius);
+    final row = find.ancestor(
+      of: find.byType(TaskTile).first,
+      matching: find.byType(SoftTile),
+    );
+    expect(tester.widget<SoftTile>(row).radius, well.radius);
     final position = tester.getCenter(add);
 
     await tester.drag(list, const Offset(0, -450));
