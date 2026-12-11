@@ -659,8 +659,8 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   0,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: DecoratedBox(
-                    decoration: Soft.wellDecoration(context),
+                  child: SoftWell(
+                    padding: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: Space.xl,
@@ -700,8 +700,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 padding: EdgeInsets.symmetric(
                   horizontal: inset + Space.gutter - 2,
                 ),
-                sliver: DecoratedSliver(
-                  decoration: Soft.wellDecoration(context),
+                sliver: SoftSliverWell(
                   sliver: SliverPadding(
                     padding: const EdgeInsets.only(top: Space.xs),
                     sliver: SliverReorderableList(
@@ -818,8 +817,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 padding: EdgeInsets.symmetric(
                   horizontal: inset + Space.gutter - 2,
                 ),
-                sliver: DecoratedSliver(
-                  decoration: Soft.wellDecoration(context),
+                sliver: SoftSliverWell(
                   sliver: SliverList.list(
                     children: [
                       for (final task in done)

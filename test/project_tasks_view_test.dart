@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/core/api/api_client.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
@@ -260,6 +261,19 @@ void main() {
 
     expect(find.text('انجام‌شده'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('open and completed task lists use inset sliver wells', (
+    tester,
+  ) async {
+    api.seed('p1', 'Open');
+    api.seed('p1', 'Done', completed: true);
+    await pumpView(tester);
+
+    expect(find.byType(SoftSliverWell), findsOneWidget);
+    await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SoftSliverWell), findsNWidgets(2));
   });
 
   testWidgets('the detail sheet edits, moves and deletes with undo', (

@@ -50,8 +50,7 @@ abstract final class Soft {
     ];
   }
 
-  /// A well's flat form, for slivers that cannot carry [SoftWell]'s inner
-  /// shadows: a touch darker than the ground, with the hairline.
+  /// Background for a scrolling well. The inset lighting paints above rows.
   static BoxDecoration wellDecoration(BuildContext context) {
     return BoxDecoration(
       color: inset(context),
@@ -63,6 +62,58 @@ abstract final class Soft {
   static BorderSide hairline(BuildContext context) => BorderSide(
     color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6),
   );
+}
+
+/// A scrolling well that preserves the child sliver's lazy layout.
+class SoftSliverWell extends StatelessWidget {
+  const SoftSliverWell({super.key, required this.sliver});
+
+  final Widget sliver;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MenvalPaletteColors.of(context);
+    return DecoratedSliver(
+      decoration: Soft.wellDecoration(context),
+      sliver: DecoratedSliver(
+        position: DecorationPosition.foreground,
+        decoration: _InsetDecoration(
+          MenvalInsetPainter(
+            light: colors.softLight,
+            shade: colors.softShade,
+            borderRadius: BorderRadius.circular(Soft.tileRadius),
+            depth: 5,
+            blur: 5,
+          ),
+        ),
+        sliver: sliver,
+      ),
+    );
+  }
+}
+
+class _InsetDecoration extends Decoration {
+  const _InsetDecoration(this.painter);
+
+  final MenvalInsetPainter painter;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _InsetBoxPainter(painter);
+}
+
+class _InsetBoxPainter extends BoxPainter {
+  _InsetBoxPainter(this.painter);
+
+  final MenvalInsetPainter painter;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    painter.paint(canvas, configuration.size!);
+    canvas.restore();
+  }
 }
 
 /// A raised tile on the soft ground; tappable when [onTap] is set.
