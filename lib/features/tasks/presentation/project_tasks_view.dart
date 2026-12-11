@@ -28,6 +28,7 @@ import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 
 /// Readable width for the task list on wide screens.
 const _maxListWidth = 760.0;
+const _completedBatchSize = 5;
 
 /// A project's tasks, grouped by section, with quick add at the bottom.
 class ProjectTasksView extends StatefulWidget {
@@ -113,6 +114,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   late final ProjectLayouts _layouts =
       widget.layouts ?? ProjectLayouts(store: SecureCalendarSettingsStore());
   ProjectLayout _layout = ProjectLayout.list;
+  int _completedLimit = _completedBatchSize;
 
   Future<void> _setLayout(ProjectLayout layout) async {
     if (!await (_editorKey.currentState?.canLeave() ?? Future.value(true)) ||
@@ -445,7 +447,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 : null,
           ),
         );
-        final list = compact || !widget.showQuickCapture
+        final footer =
+            widget.listFooter ??
+            (!compact && widget.showQuickCapture ? capture : null);
+        final list = footer == null
             ? taskList
             : Column(
                 children: [
@@ -455,7 +460,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
                         Space.gutter,
-                        0,
+                        Space.sm,
                         Space.gutter,
                         Space.md,
                       ),
@@ -464,7 +469,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                           constraints: const BoxConstraints(
                             maxWidth: _maxListWidth,
                           ),
-                          child: capture,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: footer,
+                          ),
                         ),
                       ),
                     ),
@@ -491,6 +499,17 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
         );
       },
     );
+  }
+
+  Widget _toolbarSurface({required Widget child, bool inset = false}) {
+    return inset
+        ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: child)
+        : SoftTile(
+            radius: 12,
+            depth: 3,
+            padding: EdgeInsets.zero,
+            child: child,
+          );
   }
 
   Widget _list(
@@ -520,7 +539,9 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
       );
     }
     final rows = _rows();
-    final done = _tasks.completedTasks;
+    final done = [..._tasks.completedTasks]
+      ..sort((a, b) => b.completedAt!.compareTo(a.completedAt!));
+    final visibleDone = done.take(_completedLimit).toList();
     final touch = HoverReveal.isTouch(context);
     Widget handle(int index) => HoverReveal(
       child: ReorderableDragStartListener(
@@ -557,27 +578,47 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
         : plannedMinutes == 0
         ? '${persianDigits(openCount)} کار باز'
         : '${persianDigits(openCount)} کار باز · ${formatDuration(plannedMinutes)}';
+    final showingCompleted = _tasks.showCompleted;
+    final completedLabel = showingCompleted
+        ? 'پنهان کردن انجام‌شده‌ها'
+        : 'نمایش انجام‌شده‌ها';
     final completedToggle = Tooltip(
-      message: _tasks.showCompleted
-          ? 'پنهان کردن انجام‌شده‌ها'
-          : 'نمایش انجام‌شده‌ها',
+      message: completedLabel,
+      excludeFromSemantics: true,
       child: Semantics(
-        toggled: _tasks.showCompleted,
-        child: TextButton(
-          onPressed: () =>
-              _run(() => _tasks.setShowCompleted(!_tasks.showCompleted)),
-          child: const Text('انجام‌شده‌ها'),
+        toggled: showingCompleted,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: (width * .52).clamp(0, 240)),
+          child: _toolbarSurface(
+            inset: showingCompleted,
+            child: TextButton(
+              onPressed: () {
+                _completedLimit = _completedBatchSize;
+                _run(() => _tasks.setShowCompleted(!showingCompleted));
+              },
+              child: Text(completedLabel, textAlign: TextAlign.center),
+            ),
+          ),
         ),
       ),
     );
     final board = _layout == ProjectLayout.board;
-    final layoutToggle = IconButton(
-      key: const ValueKey('layout-toggle'),
-      tooltip: board ? 'نمایش فهرست' : 'نمایش بورد',
-      icon: Icon(board ? Icons.view_list_outlined : Icons.view_kanban_outlined),
-      onPressed: () =>
-          _setLayout(board ? ProjectLayout.list : ProjectLayout.board),
+    final layoutToggle = _toolbarSurface(
+      inset: board,
+      child: IconButton(
+        key: const ValueKey('layout-toggle'),
+        tooltip: board ? 'نمایش فهرست' : 'نمایش بورد',
+        icon: Icon(
+          board ? Icons.view_list_outlined : Icons.view_kanban_outlined,
+        ),
+        onPressed: () =>
+            _setLayout(board ? ProjectLayout.list : ProjectLayout.board),
+      ),
     );
+    final actions = [
+      layoutToggle,
+      if (!board) ...[const SizedBox(width: Space.sm), completedToggle],
+    ];
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final topPadding = MediaQuery.paddingOf(context).top;
     final selecting = _selectedTasks.isNotEmpty;
@@ -610,7 +651,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                         size: 12,
                         color: widget.project.swatch,
                       ),
-                actions: [layoutToggle, completedToggle],
+                actions: actions,
                 topPadding: topPadding,
                 inset: inset,
                 expandedHeight: compact ? 0 : 24 * scale,
@@ -626,7 +667,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   count: countText,
                   toggle: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [layoutToggle, completedToggle],
+                    children: actions,
                   ),
                 ),
               ),
@@ -659,8 +700,8 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   0,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: DecoratedBox(
-                    decoration: Soft.wellDecoration(context),
+                  child: SoftWell(
+                    padding: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: Space.xl,
@@ -700,8 +741,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 padding: EdgeInsets.symmetric(
                   horizontal: inset + Space.gutter - 2,
                 ),
-                sliver: DecoratedSliver(
-                  decoration: Soft.wellDecoration(context),
+                sliver: SoftSliverWell(
                   sliver: SliverPadding(
                     padding: const EdgeInsets.only(top: Space.xs),
                     sliver: SliverReorderableList(
@@ -794,7 +834,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   ),
                 ),
               ),
-            if (done.isNotEmpty) ...[
+            if (showingCompleted) ...[
               pad(
                 SliverToBoxAdapter(
                   child: Padding(
@@ -805,7 +845,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                       Space.sectionBottom,
                     ),
                     child: Text(
-                      'انجام‌شده',
+                      done.isEmpty ? 'کار انجام‌شده‌ای نیست' : 'انجام‌شده',
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w700,
@@ -814,48 +854,54 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: inset + Space.gutter - 2,
-                ),
-                sliver: DecoratedSliver(
-                  decoration: Soft.wellDecoration(context),
-                  sliver: SliverList.list(
-                    children: [
-                      for (final task in done)
-                        TaskTile(
-                          key: ValueKey('done-${task.id}'),
-                          dense: true,
-                          task: task,
-                          divider: task != done.last,
-                          onToggle: () => _toggle(task),
-                          onOpen: () => _open(task),
-                        ),
-                    ],
+              if (visibleDone.isNotEmpty)
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: inset + Space.gutter - 2,
+                  ),
+                  sliver: SoftSliverWell(
+                    sliver: SliverList.list(
+                      children: [
+                        for (final task in visibleDone)
+                          TaskTile(
+                            key: ValueKey('done-${task.id}'),
+                            dense: true,
+                            task: task,
+                            divider: task != visibleDone.last,
+                            onToggle: () => _toggle(task),
+                            onOpen: () => _open(task),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              if (visibleDone.length < done.length)
+                pad(
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.gutter),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _toolbarSurface(
+                          child: TextButton(
+                            onPressed: () => setState(
+                              () => _completedLimit += _completedBatchSize,
+                            ),
+                            child: const Text('نمایش کارهای قدیمی‌تر'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ],
-          if (widget.listFooter case final footer?)
-            pad(
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    Space.gutter,
-                    Space.sm,
-                    Space.gutter,
-                    0,
-                  ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: footer,
-                  ),
-                ),
-              ),
-            ),
           SliverToBoxAdapter(
-            child: SizedBox(height: widget.showQuickCapture ? 24 : 96),
+            child: SizedBox(
+              height: widget.showQuickCapture || widget.listFooter != null
+                  ? 24
+                  : 96,
+            ),
           ),
         ],
       ),
