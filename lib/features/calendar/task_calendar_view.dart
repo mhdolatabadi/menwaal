@@ -421,8 +421,7 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                                               bottom: 8,
                                             ),
                                         child: SoftWell(
-                                          padding: EdgeInsets.zero,
-                                          radius: 34,
+                                          padding: const EdgeInsets.all(6),
                                           child: WeekTimeGrid(
                                             start: _start,
                                             tasks: _tasks,

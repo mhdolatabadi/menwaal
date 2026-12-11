@@ -32,14 +32,14 @@ class _MenvalMarkPainter extends CustomPainter {
     final scale = size.width / 292;
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 48 * scale
+      ..strokeWidth = 46 * scale
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final path = Path()
-      ..moveTo(42 * scale, 150 * scale)
-      ..lineTo(114 * scale, 222 * scale)
-      ..lineTo(250 * scale, 70 * scale);
+      ..moveTo(38 * scale, 148 * scale)
+      ..lineTo(110 * scale, 220 * scale)
+      ..lineTo(254 * scale, 68 * scale);
     canvas.drawPath(path, paint);
   }
 
