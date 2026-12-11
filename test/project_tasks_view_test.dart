@@ -235,7 +235,7 @@ void main() {
 
     expect(find.byType(SnackBar), findsNothing);
     expect(api.byTitle('A').isCompleted, isTrue);
-    expect(find.text('انجام‌شده‌ها').hitTestable(), findsOneWidget);
+    expect(find.text('نمایش انجام‌شده‌ها').hitTestable(), findsOneWidget);
 
     await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
     await tester.pumpAndSettle();
@@ -260,6 +260,34 @@ void main() {
 
     expect(find.text('انجام‌شده'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('completed tasks reveal older items in batches', (tester) async {
+    for (var index = 0; index < 12; index++) {
+      api.seed('p1', 'Done $index', completed: true);
+    }
+    await pumpView(tester, size: const Size(400, 1400));
+
+    final completedRows = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key as ValueKey<String>).value.startsWith('done-'),
+    );
+    await tester.tap(find.text('نمایش انجام‌شده‌ها'));
+    await tester.pumpAndSettle();
+    expect(find.text('پنهان کردن انجام‌شده‌ها'), findsOneWidget);
+    expect(completedRows, findsNWidgets(5));
+
+    await tester.tap(find.text('نمایش کارهای قدیمی‌تر'));
+    await tester.pumpAndSettle();
+    expect(completedRows, findsNWidgets(10));
+
+    await tester.tap(find.text('پنهان کردن انجام‌شده‌ها'));
+    await tester.pumpAndSettle();
+    expect(completedRows, findsNothing);
+    await tester.tap(find.text('نمایش انجام‌شده‌ها'));
+    await tester.pumpAndSettle();
+    expect(completedRows, findsNWidgets(5));
   });
 
   testWidgets('the detail sheet edits, moves and deletes with undo', (
