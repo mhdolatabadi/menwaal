@@ -86,6 +86,7 @@ class TaskTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final indent = (dense ? Space.lg : subtaskIndent) * depth;
     final done = task.isCompleted;
     final checklist = parseChecklist(task.description);
     final dated = (showDue && task.due != null) || task.deadline != null;
@@ -120,7 +121,7 @@ class TaskTile extends StatelessWidget {
               onLongPress: onLongPress,
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
-                  start: 2 + subtaskIndent * depth,
+                  start: 2 + indent,
                   end: 10,
                   top: 2,
                   bottom: 2,
@@ -180,7 +181,7 @@ class TaskTile extends StatelessWidget {
         // The 48 check target starts 4 in, so its 22 circle sits near the
         // gutter and the title starts on the content keyline.
         padding: EdgeInsetsDirectional.fromSTEB(
-          Space.xs + subtaskIndent * depth,
+          Space.xs + indent,
           Space.xs,
           Space.xs,
           Space.xs,
@@ -268,7 +269,7 @@ class TaskTile extends StatelessWidget {
             if (divider)
               Padding(
                 padding: EdgeInsetsDirectional.only(
-                  start: Space.keyline + subtaskIndent * depth,
+                  start: Space.keyline + indent,
                   end: Space.gutter,
                 ),
                 child: const Divider(height: 1),

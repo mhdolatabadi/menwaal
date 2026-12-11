@@ -442,11 +442,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Tooltip(
               message: 'جست‌وجو',
               child: SoftWell(
-                radius: 12,
+                radius: Soft.controlRadius,
                 padding: EdgeInsets.zero,
                 child: InkWell(
                   key: const ValueKey('menval-header-search'),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(Soft.controlRadius),
                   onTap: () => _openSearch(api),
                   child: SizedBox(
                     height: 48,
@@ -488,17 +488,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(width: 14),
         ],
         if (preferences != null)
-          _desktopRoundButton(
-            tooltip: theme.brightness == Brightness.dark
-                ? 'تم روشن'
-                : 'تم تاریک',
-            icon: theme.brightness == Brightness.dark
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined,
-            onPressed: () => preferences.setMode(
-              theme.brightness == Brightness.dark
-                  ? ThemeMode.light
-                  : ThemeMode.dark,
+          SoftTile(
+            radius: Soft.controlRadius,
+            depth: 2,
+            padding: EdgeInsets.zero,
+            child: SizedBox.square(
+              dimension: 48,
+              child: IconButton(
+                style: Soft.iconButtonStyle,
+                tooltip: theme.brightness == Brightness.dark
+                    ? 'تم روشن'
+                    : 'تم تاریک',
+                icon: Icon(
+                  theme.brightness == Brightness.dark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                ),
+                onPressed: () => preferences.setMode(
+                  theme.brightness == Brightness.dark
+                      ? ThemeMode.light
+                      : ThemeMode.dark,
+                ),
+              ),
             ),
           ),
       ],
@@ -1164,23 +1175,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? null
                 : _captureVisible
                 ? _captureBar(embedded: true)
-                : Tooltip(
-                    message: 'کار جدید',
-                    excludeFromSemantics: true,
-                    child: SoftTile(
-                      radius: 12,
-                      depth: 3,
-                      padding: EdgeInsets.zero,
-                      child: TextButton.icon(
-                        onPressed: _quickAdd,
+                : SoftTile(
+                    radius: Soft.controlRadius,
+                    depth: 2,
+                    padding: EdgeInsets.zero,
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: IconButton(
+                        tooltip: 'کار جدید',
+                        style: Soft.iconButtonStyle,
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('افزودن کار'),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                        onPressed: _quickAdd,
                       ),
                     ),
                   );

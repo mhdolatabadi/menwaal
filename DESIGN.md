@@ -46,6 +46,10 @@ Projects, extra planning tools and account actions stay reachable in the tools d
 
 Task lists use compact rows with the title, completion mark and time visible in
 one scan. Simple rows are 52px; large text and meaningful metadata may grow them.
+Rows rise slightly inside the inset list. The frame, rows and rectangular
+controls on the task-list page share the 12px corner radius. Desktop list
+actions use matching 48px icon targets, with visible focus and action tooltips.
+Keep the toolbar and the persistent add control aligned with the list edges.
 An opened task replaces the list inside the workspace. Its title, properties,
 checklist, subtasks and save actions share one inset panel. Starting capture
 or leaving the workspace protects unsaved edits. Today’s habit control rises
