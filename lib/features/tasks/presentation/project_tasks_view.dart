@@ -756,7 +756,9 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                           ),
                           const SizedBox(height: Space.xs),
                           Text(
-                            'کار تازه را در کادر افزودن بنویسید.',
+                            widget.listFooter == null
+                                ? 'کار تازه را در کادر افزودن بنویسید.'
+                                : 'با دکمهٔ + اولین کار را اضافه کنید.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
