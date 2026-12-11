@@ -17,6 +17,7 @@ import 'package:menwaal/features/home/home_screen.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
 import 'package:menwaal/features/search/search.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
+import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 import 'support/fake_habits_api.dart';
@@ -66,6 +67,7 @@ void main() {
     Size size,
     bool dark, {
     double scale = 1,
+    int extraTasks = 0,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -86,6 +88,9 @@ void main() {
           durationMinutes: 60,
         ),
       );
+    }
+    for (var index = 0; index < extraTasks; index++) {
+      api.seed('inbox', 'کار نمونهٔ $index');
     }
     for (final name in ['مطالعه', 'ورزش', 'نوشتن', 'پیاده‌روی']) {
       api.habits.seed(
@@ -138,18 +143,37 @@ void main() {
     return (api, key);
   }
 
-  testWidgets('desktop creates tasks at the end of the list', (tester) async {
-    await pump(tester, const Size(1440, 900), false);
-    final add = find.byTooltip('کار جدید');
-    final lastTask = find.byType(TaskTile).last;
-    await tester.ensureVisible(add);
-    expect(
-      tester.getRect(add).top,
-      greaterThan(tester.getRect(lastTask).bottom),
+  testWidgets('desktop add task stays visible while scrolling', (tester) async {
+    final (api, _) = await pump(
+      tester,
+      const Size(1440, 900),
+      false,
+      extraTasks: 40,
     );
+    final add = find.text('افزودن کار').hitTestable();
+    final list = find
+        .descendant(
+          of: find.byType(ProjectTasksView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    expect(add, findsOneWidget);
+    final position = tester.getCenter(add);
+
+    await tester.drag(list, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(list).position.pixels, greaterThan(0));
+    expect(tester.getCenter(add), position);
+
     await tester.tap(add);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
+    final title = find.byKey(const ValueKey('inline-task-title')).hitTestable();
+    expect(title, findsOneWidget);
+    await tester.enterText(title, 'کار جدید از پایین فهرست');
+    await tester.tap(find.byKey(const ValueKey('inline-task-submit')));
+    await tester.pumpAndSettle();
+    expect(api.byTitle('کار جدید از پایین فهرست').projectId, 'inbox');
+    expect(title, findsOneWidget);
   });
 
   testWidgets(
