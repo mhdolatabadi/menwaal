@@ -31,6 +31,15 @@ This file defines the standing rules for every contributor and coding agent work
 - Preserve accessibility semantics, visible focus, useful tooltips, and adequate contrast.
 - Before making substantial UI changes, inspect and follow the relevant guidance stored under `.skill/`.
 
+## Surface Depth
+
+- Choose depth from the element's role before styling it. Use a flat surface for the page ground, headings, labels, metadata, dividers, and passive groupings.
+- Raise controls that initiate an action and rows or cards that open or edit an item. Keep repeated cards at the same shallow elevation. Show pressed feedback inside the same shape.
+- Recess wells that contain a collection or accept input. A persistent toggle may sit inset to show its active state when it is on a flat background.
+- Inside an inset well, show selection with a flat theme tint, outline, or state icon. Avoid stacking inset shadows or making passive content look clickable. Keep the active state readable without relying on shading alone.
+- Reuse the surface and corner tokens. Match the sizes and corner radii of peer controls and align them with their content. Use a different shape only when it communicates a distinct role, such as a circular completion mark.
+- Review depth and state in both light and dark, on wide and narrow layouts, including long scrolled lists. Apply this mapping to new UI and to adjacent elements when editing an existing surface.
+
 ## Recurring UI and Performance Review
 
 - For visual changes, use [DESIGN.md](DESIGN.md) and review the affected entry point, its shared components, and their callers. Apply the review matrix in [docs/design/ui-review.md](docs/design/ui-review.md) to releases and changes that affect the whole shell.
