@@ -7,6 +7,7 @@ import 'package:menwaal/features/calendar/task_month_view.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:menwaal/app/soft.dart';
 
 void main() {
   Widget app(CalendarTaskLoader loader) => MaterialApp(
@@ -53,7 +54,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('week-all-day-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('week-all-day-b')), findsOneWidget);
-    expect(find.byKey(const ValueKey('week-timed-meeting-2')), findsOneWidget);
+    final timed = find.byKey(const ValueKey('week-timed-meeting-2'));
+    final allDay = find.byKey(const ValueKey('week-all-day-a'));
+    final lane = find.byKey(const ValueKey('week-time-lane-2026-11-23'));
+    expect(timed, findsOneWidget);
+    expect(
+      tester.widget<SoftTile>(timed).radius,
+      tester.widget<SoftTile>(allDay).radius,
+    );
+    expect(tester.widget<SoftTile>(timed).color, isNull);
+    expect(
+      tester.getRect(timed).left - tester.getRect(lane).left,
+      greaterThan(0),
+    );
+    expect(
+      tester.getRect(lane).right - tester.getRect(timed).right,
+      greaterThan(0),
+    );
     await tester.tap(find.byKey(const ValueKey('week-day-2026-11-24')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

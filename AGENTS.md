@@ -31,6 +31,14 @@ This file defines the standing rules for every contributor and coding agent work
 - Preserve accessibility semantics, visible focus, useful tooltips, and adequate contrast.
 - Before making substantial UI changes, inspect and follow the relevant guidance stored under `.skill/`.
 
+## Recurring UI and Performance Review
+
+- For visual changes, use [DESIGN.md](DESIGN.md) and review the affected entry point, its shared components, and their callers. Apply the review matrix in [docs/design/ui-review.md](docs/design/ui-review.md) to releases and changes that affect the whole shell.
+- Compare captures from the base revision and the change at the same viewport, device pixel ratio, theme, font scale, and fixture data. Check geometry, RTL alignment, depth, typography, clipping, focus, and contrast. Treat loaded, empty, loading, error, and interaction states as separate review cases when affected.
+- Run the existing visual fixture and CI Android capture groups. Keep evidence in PR artifacts and refresh checked-in reference screenshots when the approved appearance changes. Capture with synthetic data.
+- For changes to navigation, scrolling, or rendering, record before/after timings on the same release/profile fixture and device. Report build/raster and first-frame timings separately from browser frame intervals, alongside device, sample count, and any unmeasured scenarios.
+- When a brand asset changes, update the SVG, in-app mark, loading mark, favicon, PWA icons, and Android launcher assets together. Verify at their smallest rendered sizes.
+
 ## Task And Planning Behavior
 
 - Capture must stay fast: adding a task should be possible with one field and one clear action.
