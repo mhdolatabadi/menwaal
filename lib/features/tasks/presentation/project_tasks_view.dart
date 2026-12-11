@@ -455,7 +455,14 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
             ? taskList
             : Column(
                 children: [
-                  Expanded(child: taskList),
+                  Flexible(
+                    fit:
+                        widget.listFooter != null &&
+                            _layout == ProjectLayout.list
+                        ? FlexFit.loose
+                        : FlexFit.tight,
+                    child: taskList,
+                  ),
                   SafeArea(
                     top: false,
                     child: Padding(
@@ -659,6 +666,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
       onRefresh: _tasks.load,
       edgeOffset: widget.showTitle ? topPadding + listBarHeight : 0,
       child: CustomScrollView(
+        shrinkWrap: widget.listFooter != null && !board,
         slivers: [
           if (widget.showTitle)
             SliverPersistentHeader(
@@ -927,13 +935,10 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 ),
             ],
           ],
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: widget.showQuickCapture || widget.listFooter != null
-                  ? 24
-                  : 96,
+          if (widget.listFooter == null)
+            SliverToBoxAdapter(
+              child: SizedBox(height: widget.showQuickCapture ? 24 : 96),
             ),
-          ),
         ],
       ),
     );

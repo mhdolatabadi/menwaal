@@ -145,6 +145,14 @@ void main() {
     return (api, key);
   }
 
+  testWidgets('desktop add task follows a short list', (tester) async {
+    await pump(tester, const Size(1440, 900), false);
+    final add = find.byTooltip('کار جدید').hitTestable();
+    final lastTask = find.byType(TaskTile).last;
+    final gap = tester.getRect(add).top - tester.getRect(lastTask).bottom;
+    expect(gap, inInclusiveRange(Space.sm, Space.xl));
+  });
+
   testWidgets('desktop add task stays visible while scrolling', (tester) async {
     final (api, _) = await pump(
       tester,
@@ -159,6 +167,7 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
+    expect(find.text('کار نمونهٔ 39'), findsNothing);
     expect(add, findsOneWidget);
     for (final control in [
       add,
