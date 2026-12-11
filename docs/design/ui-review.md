@@ -29,7 +29,7 @@ Review the desktop layout and 320–390 logical pixels, 1× and 2× text, keyboa
 | Surface | Observation |
 | --- | --- |
 | Week calendar | Fixed flush edge cards, inconsistent card radii, nested day shading and timed-card fills matching the well. Removed a horizontal scroller with no scrollable extent and grouped all-day tasks in one pass. Month view and drag/overnight behavior have separate tests. |
-| Tasks, detail, navigation | Workspace fixtures cover the three tabs, desktop detail/editor, mobile quick add, and large text. The existing main revision still has separate changes for visible desktop add, completed history and inset list depth in PRs #347, #349 and #351. |
+| Tasks, detail, navigation | Workspace fixtures cover the three tabs, desktop detail/editor, mobile quick add, and large text. The captures include the fixed desktop Add task action, completed-history controls, and inset task-list wells from PRs #347, #349 and #351. |
 | Habits | Current day is more prominent in the fixture. The dense history view still needs native touch/scroll measurements with a long import. |
 | Search | The fetch path discards stale responses and pages in groups of 50. Result de-duplication scans the accumulated list for each incoming row; profile large result sets before changing the layout or cache. |
 | Auth and settings | Sign-in uses a constrained scrollable safe area and offers autofill. Calendar connections rebuild their route when the completion code changes. Check this flow on device with the keyboard open when reviewing account settings. |
@@ -39,7 +39,7 @@ This review used synthetic data. Live OAuth, system keyboard/insets on native An
 
 ### Web navigation measurements
 
-Headless Chromium 156 on the same Linux host, with release fixtures, DPR 1 and one warm-up round at each width. The base is `9ef2e4a`. Each row includes three switches to each of Calendar, Habits and Tasks.
+Headless Chromium 156 on the same Linux host, with release fixtures, DPR 1 and one warm-up round at each width. The base is `9ef2e4a`. The current sample is the calendar review commit `4bc6675`, before integrating the task-list changes. Each row includes three switches to each of Calendar, Habits and Tasks.
 
 | Width (CSS px) | Revision | Switches | Median first frame (ms) | Largest frame gap (ms) | Gaps over 34 ms |
 | --- | --- | --- | --- | --- | --- |
