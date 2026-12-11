@@ -1164,10 +1164,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? null
                 : _captureVisible
                 ? _captureBar(embedded: true)
-                : _desktopRoundButton(
-                    tooltip: 'کار جدید',
-                    icon: Icons.add_rounded,
-                    onPressed: _quickAdd,
+                : Tooltip(
+                    message: 'کار جدید',
+                    excludeFromSemantics: true,
+                    child: SoftTile(
+                      radius: 12,
+                      depth: 3,
+                      padding: EdgeInsets.zero,
+                      child: TextButton.icon(
+                        onPressed: _quickAdd,
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text('افزودن کار'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
                   );
             final Widget content = _section == 5
                 ? TaskCalendarView(
