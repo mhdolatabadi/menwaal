@@ -547,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Text(
                     title,
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 27,
+                      fontSize: _section == 0 || _section == 1 ? 22 : 27,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

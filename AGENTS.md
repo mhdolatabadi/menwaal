@@ -47,6 +47,12 @@ This file defines the standing rules for every contributor and coding agent work
 - Preserve separation at narrow widths, with large text, and around focused or pressed controls. Wrap or reflow when space runs out. Keep safe areas and touch target sizes intact.
 - Check these relationships in review captures and assert critical gaps in layout tests when changing shared or repeated components.
 
+## Typography
+
+- Use the bundled type family and theme text roles. Give each screen a clear reading order with a page heading, item titles or body copy, and secondary metadata. Keep labels and control text at their role's size across related surfaces.
+- Set weight and line height by role. Use normal or medium weight for dense reading and reserve bold for headings and purposeful emphasis. Use muted theme text for secondary information while preserving contrast.
+- Preserve system text scaling. Check mixed Persian and Latin strings, multiline titles, metadata, actions, and narrow layouts at default and enlarged text sizes. Wrap or reflow before reducing legibility.
+
 ## Recurring UI and Performance Review
 
 - For visual changes, use [DESIGN.md](DESIGN.md) and review the affected entry point, its shared components, and their callers. Apply the review matrix in [docs/design/ui-review.md](docs/design/ui-review.md) to releases and changes that affect the whole shell.

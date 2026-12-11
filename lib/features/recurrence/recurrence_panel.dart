@@ -162,16 +162,20 @@ class _RecurrencePanelState extends State<RecurrencePanel> {
         _error == null;
     final state = _state;
     final rule = state?.rule;
+    final theme = Theme.of(context);
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       leading: const Icon(Icons.repeat),
-      title: const Text('تکرار کار'),
+      title: Text('تکرار کار', style: theme.textTheme.bodyMedium),
       subtitle: Text(
         _loading
             ? 'در حال دریافت…'
             : state == null
             ? 'بدون تکرار'
             : 'هر ${persianDigits(rule?['interval'] ?? 1)} ${_frequencies[rule?['frequency']] ?? ''}',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
       children: [
         if (_error != null) ...[
