@@ -408,7 +408,7 @@ class _HabitsViewState extends State<HabitsView> {
   }
 }
 
-/// Paint the same inset surface as SoftWell over a content-sized sliver group.
+/// Paint inset lighting along the edges of the scrolling history well.
 class _HabitWellDecoration extends Decoration {
   const _HabitWellDecoration({required this.ground, required this.palette});
 
@@ -429,18 +429,49 @@ class _HabitWellPainter extends BoxPainter {
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final size = configuration.size;
     if (size == null || size.isEmpty) return;
-    const radius = BorderRadius.all(Radius.circular(22));
+    final rect = offset & size;
+    final shape = RRect.fromRectAndRadius(rect, const Radius.circular(22));
+    final depth = min(9.0, min(size.width, size.height) / 2);
+    final palette = decoration.palette;
+    canvas.drawRRect(shape, Paint()..color = decoration.ground);
     canvas.save();
-    canvas.translate(offset.dx, offset.dy);
-    canvas.drawRRect(
-      radius.toRRect(Offset.zero & size),
-      Paint()..color = decoration.ground,
+    canvas.clipRRect(shape);
+
+    // Keep shader work at the rim. A blurred cutout scales with the whole
+    // sliver and is rebuilt while the viewport scrolls.
+    void edge(Rect strip, Alignment from, Alignment to, Color color) {
+      final shader = LinearGradient(
+        begin: from,
+        end: to,
+        colors: [color, color.withValues(alpha: 0)],
+      ).createShader(strip);
+      canvas.drawRect(strip, Paint()..shader = shader);
+    }
+
+    edge(
+      Rect.fromLTWH(rect.left, rect.top, rect.width, depth),
+      Alignment.topCenter,
+      Alignment.bottomCenter,
+      palette.softShade,
     );
-    MenvalInsetPainter(
-      light: decoration.palette.softLight,
-      shade: decoration.palette.softShade,
-      borderRadius: radius,
-    ).paint(canvas, size);
+    edge(
+      Rect.fromLTWH(rect.left, rect.top, depth, rect.height),
+      Alignment.centerLeft,
+      Alignment.centerRight,
+      palette.softShade,
+    );
+    edge(
+      Rect.fromLTWH(rect.left, rect.bottom - depth, rect.width, depth),
+      Alignment.bottomCenter,
+      Alignment.topCenter,
+      palette.softLight,
+    );
+    edge(
+      Rect.fromLTWH(rect.right - depth, rect.top, depth, rect.height),
+      Alignment.centerRight,
+      Alignment.centerLeft,
+      palette.softLight,
+    );
     canvas.restore();
   }
 }
