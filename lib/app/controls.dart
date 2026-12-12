@@ -75,6 +75,7 @@ class MenvalCheckbox extends StatefulWidget {
     this.onChanged,
     this.activeColor,
     this.indeterminateIcon,
+    this.insetMark = true,
   });
 
   final bool value;
@@ -82,6 +83,9 @@ class MenvalCheckbox extends StatefulWidget {
   final ValueChanged<bool>? onChanged;
   final Color? activeColor;
   final IconData? indeterminateIcon;
+
+  /// Dense history can retain the outline without painting a blurred rim.
+  final bool insetMark;
 
   @override
   State<MenvalCheckbox> createState() => _MenvalCheckboxState();
@@ -128,7 +132,7 @@ class _MenvalCheckboxState extends State<MenvalCheckbox> {
             icon: Opacity(
               opacity: enabled ? 1 : .45,
               child: CustomPaint(
-                foregroundPainter: widget.value
+                foregroundPainter: widget.value || !widget.insetMark
                     ? null
                     : MenvalInsetPainter(
                         light: palette.softLight,

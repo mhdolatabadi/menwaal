@@ -67,3 +67,26 @@ physical device, compare the same gestures and fixture data, and retain the
 raw samples. For broad regression checks, run the navigation benchmark
 alongside scroll and repeat on both code revisions. Browser frame intervals
 measure scheduling and do not estimate native Android GPU or input latency.
+
+### Scroll comparison for #362
+
+Chromium 156 headless on one Linux host, two sequential runs after builds
+finished. The baseline uses `5364582` with the same fixture and runner.
+Each row reports six swipes per revision. The frame-gap metric is the
+median of the longest browser animation-frame interval in each swipe.
+
+| Surface | Baseline gap (ms) | Updated gap (ms) | Baseline intervals over 34 ms | Updated intervals over 34 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Tasks | 200.3 | 208.8 | 23 / 108 | 21 / 109 |
+| Calendar | 200.5 | 201.3 | 23 / 110 | 22 / 109 |
+| Habits, vertical | 397.2 | 320.2 | 18 / 25 | 21 / 28 |
+| Habits, horizontal | 304.1 | 265.1 | 19 / 36 | 24 / 42 |
+
+Historical controls retain their outline, semantics, and hit targets. Only
+today keeps the blurred inset mark. The worst gaps in the typical habit
+swipe fell, but most habit intervals still exceeded 34 ms, so the results do
+not establish consistently smooth scrolling. Task and calendar differences
+are small compared with run-to-run variance. An earlier navigation run after
+the lane synchronization change found 9 over-34 ms intervals on narrow web
+in each revision and zero on desktop, across nine transitions per viewport.
+These browser results cannot establish improvements on physical Android.

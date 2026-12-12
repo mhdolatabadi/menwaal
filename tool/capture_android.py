@@ -237,7 +237,7 @@ def measure_habit_history():
     # The Persian name is pinned on the right, with the scrollable dates
     # to its left. Swipe within the history rather than the pinned today cell.
     y = (y1 + y2) // 2
-    left, right = int(width * .24), min(x1, int(width * .58))
+    left, right = int(width * .24), min(x1, int(width * .43))
     measure_scroll('habit-history', [(left, y, right, y), (right, y, left, y)] * 3)
 
 

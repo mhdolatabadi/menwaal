@@ -992,6 +992,7 @@ class CheckCell extends StatelessWidget {
         width: width,
         child: Center(
           child: MenvalCheckbox(
+            insetMark: day == stats.today,
             value: check == DayCheck.yes || check == DayCheck.auto,
             label: '${habit.name}، $label: $text',
             activeColor: check == DayCheck.auto ? muted : null,
