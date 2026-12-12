@@ -78,6 +78,20 @@ class _CalendarPreviewApi extends FakeScrumApi
     _habits.seed('مطالعهٔ روزانه', entries: {day(0): 1, day(1): 1, day(3): 1});
     _habits.seed('پیاده‌روی', entries: {day(1): 1, day(2): 1});
     _habits.seed('نوشتن', entries: {day(0): 1, day(2): 1, day(4): 1});
+    if (const bool.fromEnvironment('REVIEW_DENSE')) {
+      for (var index = 0; index < 32; index++) {
+        _habits.seed(
+          'عادت نمونهٔ ${index + 1}',
+          entries: {
+            for (var offset = 0; offset < 90; offset++)
+              if ((offset + index) % 4 != 0) day(offset): 1,
+          },
+        );
+      }
+      for (var index = 0; index < 80; index++) {
+        seed('inbox', 'کار نمونهٔ ${index + 1}');
+      }
+    }
     for (var offset = 0; offset < 3; offset++) {
       seed(
         'inbox',

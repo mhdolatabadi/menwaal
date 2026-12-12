@@ -32,13 +32,34 @@ class _ReviewNavigationTimingState extends State<ReviewNavigationTiming> {
     if (_watch.isRunning) _frames.addAll(timings);
   }
 
-  void _onTap() {
+  double _pointerDistance = 0;
+  bool _scrolling = false;
+
+  void _begin() {
     _report?.cancel();
     _frames.clear();
     _nextFrameUs = null;
     _watch
       ..reset()
       ..start();
+  }
+
+  void _onDown() {
+    _pointerDistance = 0;
+    _scrolling = false;
+  }
+
+  void _onMove(double distance) {
+    _pointerDistance += distance;
+    if (_scrolling || _pointerDistance < 8) return;
+    _scrolling = true;
+    ++_revision;
+    _begin();
+  }
+
+  void _finish() {
+    final scroll = _scrolling;
+    if (!scroll) _begin();
     final revision = ++_revision;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (_revision == revision) _nextFrameUs = _watch.elapsedMicroseconds;
@@ -59,7 +80,8 @@ class _ReviewNavigationTimingState extends State<ReviewNavigationTiming> {
         'over_16_7ms': work.where((us) => us > 16667).length,
       };
       // A single line keeps the payload recoverable from adb logcat.
-      debugPrintSynchronously('MENVAL_NAV_PERF ${jsonEncode(sample)}');
+      final marker = scroll ? 'MENVAL_SCROLL_PERF' : 'MENVAL_NAV_PERF';
+      debugPrintSynchronously('$marker ${jsonEncode(sample)}');
     });
   }
 
@@ -71,6 +93,14 @@ class _ReviewNavigationTimingState extends State<ReviewNavigationTiming> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Listener(onPointerUp: (_) => _onTap(), child: widget.child);
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _onDown(),
+    onPointerMove: (event) => _onMove(event.delta.distance),
+    onPointerUp: (_) => _finish(),
+    onPointerCancel: (_) {
+      _watch.stop();
+      _report?.cancel();
+    },
+    child: widget.child,
+  );
 }

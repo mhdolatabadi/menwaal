@@ -253,6 +253,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('remounted history rows follow the current date offset', (
+    tester,
+  ) async {
+    final api = seeded();
+    for (var index = 0; index < 36; index++) {
+      api.seed('عادت نمونه $index');
+    }
+    final controller = await pump(tester, api, size: const Size(320, 700));
+    final first = find.byKey(
+      ValueKey('habit-history-${controller.all.first.id}'),
+    );
+    final later = find.byKey(
+      ValueKey('habit-history-${controller.all[24].id}'),
+    );
+    final vertical = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first;
+    double offset(Finder lane) =>
+        tester.widget<ListView>(lane).controller!.offset;
+
+    await tester.drag(first, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    final initial = offset(first);
+    await tester.scrollUntilVisible(later, 320, scrollable: vertical);
+    await tester.pumpAndSettle();
+    expect(first, findsNothing);
+    expect(offset(later), closeTo(initial, .1));
+
+    await tester.drag(later, const Offset(160, 0));
+    await tester.pumpAndSettle();
+    final moved = offset(later);
+    expect(moved, greaterThan(initial));
+    await tester.scrollUntilVisible(first, -320, scrollable: vertical);
+    await tester.pumpAndSettle();
+    expect(offset(first), closeTo(moved, .1));
+  });
+
   testWidgets('scrolling updates the visible history period', (tester) async {
     final api = seeded();
     final controller = await pump(tester, api, size: const Size(320, 700));

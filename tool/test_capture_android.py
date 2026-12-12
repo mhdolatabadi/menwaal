@@ -171,6 +171,21 @@ class CaptureNavigationTest(unittest.TestCase):
                 (sample + b'\n') * 9)
         self.assertEqual(snapshot.call_count, 2)
 
+    def test_scroll_benchmark_reports_only_new_scroll_samples(self):
+        sample = b'{"frames": 2, "over_16_7ms": 0}'
+        marker = b'MENVAL_SCROLL_PERF '
+        old = marker + sample + b'\n'
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(capture, 'OUT', pathlib.Path(directory)), \
+                patch.object(capture.time, 'sleep'), \
+                patch.object(capture, 'adb', side_effect=[old, b'', old + old]) as adb:
+            capture.measure_scroll('habit-history', [(1, 2, 3, 4)])
+            self.assertEqual(adb.call_args_list[1].args,
+                             ('shell', 'input', 'swipe', '1', '2', '3', '4', '360'))
+            self.assertEqual(
+                (pathlib.Path(directory) / 'habit-history-scroll-perf.ndjson').read_bytes(),
+                sample + b'\n')
+
     def test_capture_groups_preserve_every_original_screenshot_once(self):
         expected = ['weaving-light', 'today-320-light', 'weaving-dark', 'today-320-dark', 'today-font-1_3-dark', 'weaving-large-text', 'approved-week-dark', 'approved-week-320-dark', 'approved-week-light', 'approved-week-large-text', 'approved-habits-light', 'approved-habits-320-light', 'approved-habits-dark', 'approved-habits-large-text', 'approved-task-inline-dark', 'tasks-dark', 'editor-dark', 'drawer-dark', 'scrum-backlog-light', 'scrum-backlog-dark', 'scrum-backlog-large-text', 'scrum-sprint-editor-large-text', 'scrum-board-dark', 'scrum-board-wide', 'scrum-report-dark', 'scrum-report-large-text', 'appearance-phone-dark', 'appearance-phone-large-text', 'export-initial-dark', 'export-ready-dark', 'export-android-picker', 'export-large-text', 'export-wide-dark', 'calendar-phone-light', 'calendar-events-phone-light', 'calendar-phone-dark', 'calendar-phone-font-1_3-dark', 'calendar-phone-large-text-dark', 'calendar-wide-dark', 'search-phone-ime-dark', 'search-phone-dark', 'search-phone-light', 'search-phone-large-text', 'search-wide-light', 'recurrence-editor-phone-light', 'recurrence-editor-large-text']
         actual = []
@@ -178,6 +193,7 @@ class CaptureNavigationTest(unittest.TestCase):
             with patch.dict(capture.os.environ, {'MENVAL_CAPTURE_GROUP': group}), \
                     patch.object(capture, 'start_fixture'), \
                     patch.object(capture, 'measure_navigation'), \
+                    patch.object(capture, 'measure_habit_history'), \
                     patch.object(capture, 'adb'), \
                     patch.object(capture, 'tap'), \
                     patch.object(capture, 'open_drawer'), \
