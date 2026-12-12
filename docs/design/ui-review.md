@@ -90,3 +90,20 @@ are small compared with run-to-run variance. An earlier navigation run after
 the lane synchronization change found 9 over-34 ms intervals on narrow web
 in each revision and zero on desktop, across nine transitions per viewport.
 These browser results cannot establish improvements on physical Android.
+
+### Habit well painting comparison for #364
+
+With the same Chromium 156 headless fixture on one Linux host, the runner
+was restricted to the two habit workloads. The baseline was `d1df14a`.
+Each number in the gap columns is the median of the longest frame interval
+from each of six measured swipes.
+
+| Surface | Baseline gap (ms) | Gradient rim gap (ms) | Baseline intervals over 34 ms | Gradient rim intervals over 34 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Habits, vertical | 371.5 | 208.2 | 18 / 25 | 31 / 75 |
+| Habits, horizontal | 299.5 | 148.0 | 20 / 35 | 36 / 102 |
+
+The gradient rim keeps the inset lighting while removing the blurred
+cutouts from the scrolling well. This reduced the longest typical gaps and
+increased the number of frames captured. The remaining gaps and the
+headless renderer limit conclusions about real-device smoothness.
