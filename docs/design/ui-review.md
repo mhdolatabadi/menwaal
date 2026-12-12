@@ -49,3 +49,44 @@ Headless Chromium 156 on the same Linux host, with release fixtures, DPR 1 and o
 | 1440 | current | 9 | 0.6 | 19.5 | 0 |
 
 These samples describe the browser fixture on this host. Mobile-sized browsing still shows long frame gaps. The sample is too small to establish a reliable speedup, and desktop timings do not estimate Android rendering performance.
+
+## Scroll performance fixture
+
+Build the web fixture with `flutter build web --release --no-web-resources-cdn --target tool/scrum_preview.dart --dart-define=REVIEW_DENSE=true`.
+Run `node tool/review_web_scroll.cjs http://127.0.0.1:8765/` against each revision.
+The fixture adds 32 habits with 90 days of history and 80 tasks. The runner
+checks that the first gesture changes the rendered view. It records six
+measured swipes each for tasks, the calendar, and both axes of habit history
+at a 390×844 viewport after warming up each surface.
+
+The Android core capture uploads `habit-history-scroll-perf.ndjson`. It
+records Flutter build/raster work from the first movement through fling
+settling. This is debug emulator evidence. For release comparisons, build
+and install the same offline fixture in profile mode on a representative
+physical device, compare the same gestures and fixture data, and retain the
+raw samples. For broad regression checks, run the navigation benchmark
+alongside scroll and repeat on both code revisions. Browser frame intervals
+measure scheduling and do not estimate native Android GPU or input latency.
+
+### Scroll comparison for #362
+
+Chromium 156 headless on one Linux host, two sequential runs after builds
+finished. The baseline uses `5364582` with the same fixture and runner.
+Each row reports six swipes per revision. The frame-gap metric is the
+median of the longest browser animation-frame interval in each swipe.
+
+| Surface | Baseline gap (ms) | Updated gap (ms) | Baseline intervals over 34 ms | Updated intervals over 34 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Tasks | 200.3 | 208.8 | 23 / 108 | 21 / 109 |
+| Calendar | 200.5 | 201.3 | 23 / 110 | 22 / 109 |
+| Habits, vertical | 397.2 | 320.2 | 18 / 25 | 21 / 28 |
+| Habits, horizontal | 304.1 | 265.1 | 19 / 36 | 24 / 42 |
+
+Historical controls retain their outline, semantics, and hit targets. Only
+today keeps the blurred inset mark. The worst gaps in the typical habit
+swipe fell, but most habit intervals still exceeded 34 ms, so the results do
+not establish consistently smooth scrolling. Task and calendar differences
+are small compared with run-to-run variance. An earlier navigation run after
+the lane synchronization change found 9 over-34 ms intervals on narrow web
+in each revision and zero on desktop, across nine transitions per viewport.
+These browser results cannot establish improvements on physical Android.

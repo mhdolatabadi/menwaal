@@ -46,28 +46,75 @@ class HabitsView extends StatefulWidget {
   State<HabitsView> createState() => _HabitsViewState();
 }
 
+// Mirrored history lanes need to repaint at the source offset, without
+// starting and ending an independent scroll activity on every pointer event.
+class _HistoryController extends ScrollController {
+  _HistoryController(this.currentOffset) : super(keepScrollOffset: false);
+
+  final double Function() currentOffset;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _HistoryPosition(
+    physics: physics,
+    context: context,
+    initialPixels: currentOffset(),
+    keepScrollOffset: false,
+    oldPosition: oldPosition,
+  );
+
+  void mirror(double offset) {
+    final lane = position as _HistoryPosition;
+    if (!lane.hasContentDimensions) return;
+    final target = offset.clamp(lane.minScrollExtent, lane.maxScrollExtent);
+    if (lane.pixels == target) return;
+    lane.mirror(target);
+  }
+}
+
+class _HistoryPosition extends ScrollPositionWithSingleContext {
+  _HistoryPosition({
+    required super.physics,
+    required super.context,
+    required super.initialPixels,
+    required super.keepScrollOffset,
+    super.oldPosition,
+  });
+
+  void mirror(double offset) {
+    if (isScrollingNotifier.value) goIdle();
+    correctPixels(offset);
+    notifyListeners();
+  }
+}
+
 class _HabitsViewState extends State<HabitsView> {
   HabitsController get _c => widget.controller;
   double _historyOffset = 0;
   bool _syncingHistory = false;
-  final _historyControllers = <String, ScrollController>{};
+  final _historyControllers = <String, _HistoryController>{};
 
   ScrollController _historyController(String key) =>
       _historyControllers.putIfAbsent(key, () {
-        final controller = ScrollController(
-          initialScrollOffset: _historyOffset,
-        );
+        final controller = _HistoryController(() => _historyOffset);
         controller.addListener(() {
           if (_syncingHistory || !controller.hasClients) return;
           _syncingHistory = true;
-          _historyOffset = controller.offset;
+          final source = controller.position;
+          if (!source.hasContentDimensions) {
+            _syncingHistory = false;
+            return;
+          }
+          _historyOffset = source.pixels.clamp(
+            source.minScrollExtent,
+            source.maxScrollExtent,
+          );
           for (final other in _historyControllers.values) {
             if (identical(other, controller) || !other.hasClients) continue;
-            final offset = _historyOffset.clamp(
-              other.position.minScrollExtent,
-              other.position.maxScrollExtent,
-            );
-            if (other.offset != offset) other.jumpTo(offset);
+            other.mirror(_historyOffset);
           }
           _syncingHistory = false;
         });
@@ -145,6 +192,12 @@ class _HabitsViewState extends State<HabitsView> {
             // Scroll to older days without adding range controls to the page.
             const columns = 30;
             const cellWidth = habitCellWidth;
+            final settings = CalendarScope.of(context);
+            final today = dayDate(_c.today);
+            final labels = [
+              for (var offset = 0; offset < columns; offset++)
+                relativeDay(dayDate(_c.today - offset), settings, today: today),
+            ];
             final list = CustomScrollView(
               slivers: [
                 if (!widget.embedded)
@@ -284,7 +337,7 @@ class _HabitsViewState extends State<HabitsView> {
                                   key: ValueKey(habit.id),
                                   habit: habit,
                                   stats: _c.stats(habit),
-                                  columns: columns,
+                                  dayLabels: labels,
                                   height: rowHeight,
                                   controller: _c,
                                   cellWidth: cellWidth,
@@ -593,6 +646,7 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.zero,
               itemExtent: cellWidth,
+              addRepaintBoundaries: false,
               controller: controller,
               itemCount: columns - 1,
               itemBuilder: (context, index) => _dateLabel(context, index + 1),
@@ -687,7 +741,7 @@ class HabitRow extends StatelessWidget {
     super.key,
     required this.habit,
     required this.stats,
-    required this.columns,
+    required this.dayLabels,
     required this.controller,
     this.cellWidth = habitCellWidth,
     this.height = _rowHeight,
@@ -700,7 +754,7 @@ class HabitRow extends StatelessWidget {
   final bool divider;
   final Habit habit;
   final HabitStats stats;
-  final int columns;
+  final List<String> dayLabels;
   final double height, cellWidth, nameWidth;
   final ScrollController? historyController;
   final HabitsController controller;
@@ -709,7 +763,6 @@ class HabitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurface;
-    final settings = CalendarScope.of(context);
     Widget check(int offset) {
       final day = stats.today - offset;
       return SizedBox(
@@ -720,11 +773,7 @@ class HabitRow extends StatelessWidget {
           stats: stats,
           width: cellWidth,
           day: day,
-          label: relativeDay(
-            dayDate(day),
-            settings,
-            today: dayDate(stats.today),
-          ),
+          label: dayLabels[offset],
           onTap: () => recordDay(context, controller, habit, day),
         ),
       );
@@ -799,8 +848,9 @@ class HabitRow extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   padding: EdgeInsets.zero,
                   itemExtent: cellWidth,
+                  addRepaintBoundaries: false,
                   controller: historyController,
-                  itemCount: columns - 1,
+                  itemCount: dayLabels.length - 1,
                   itemBuilder: (context, index) => check(index + 1),
                 ),
               ),
@@ -942,6 +992,7 @@ class CheckCell extends StatelessWidget {
         width: width,
         child: Center(
           child: MenvalCheckbox(
+            insetMark: day == stats.today,
             value: check == DayCheck.yes || check == DayCheck.auto,
             label: '${habit.name}، $label: $text',
             activeColor: check == DayCheck.auto ? muted : null,

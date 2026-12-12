@@ -208,6 +208,39 @@ def measure_navigation():
     print(f'::notice title=Android tab navigation (debug emulator)::{navigation_summary(lines)}', flush=True)
 
 
+def measure_scroll(surface, gestures):
+    """Measure inputs on the already opened offline fixture."""
+    marker = b'MENVAL_SCROLL_PERF '
+    before = adb('logcat', '-d', '-s', 'flutter:I').count(marker)
+    for x1, y1, x2, y2 in gestures:
+        adb('shell', 'input', 'swipe', str(x1), str(y1), str(x2), str(y2), '360')
+        time.sleep(1)
+    log = adb('logcat', '-d', '-s', 'flutter:I')
+    lines = [line.split(marker, 1)[1] for line in log.splitlines()
+             if marker in line][before:]
+    if len(lines) != len(gestures):
+        raise RuntimeError(f'{surface}: expected {len(gestures)} samples, got {len(lines)}')
+    (OUT / f'{surface}-scroll-perf.ndjson').write_bytes(b'\n'.join(lines) + b'\n')
+    samples = [json.loads(line) for line in lines]
+    slow = sum(row['over_16_7ms'] for row in samples)
+    frames = sum(row['frames'] for row in samples)
+    print(f'::notice title={surface} scrolling::{slow}/{frames} frames over 16.7 ms',
+          flush=True)
+
+
+def measure_habit_history():
+    nodes = matching_nodes(window_xml(), 'مطالعهٔ روزانه')
+    if not nodes:
+        raise RuntimeError('Habit history benchmark could not find the first row')
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', nodes[0].get('bounds')))
+    width, _ = struct.unpack('>II', adb('exec-out', 'screencap', '-p')[16:24])
+    # The Persian name is pinned on the right, with the scrollable dates
+    # to its left. Swipe within the history rather than the pinned today cell.
+    y = (y1 + y2) // 2
+    left, right = int(width * .24), min(x1, int(width * .43))
+    measure_scroll('habit-history', [(left, y, right, y), (right, y, left, y)] * 3)
+
+
 def capture_core():
     if os.environ.get('MENVAL_CAPTURE_GROUP') == 'core':
         measure_navigation()
@@ -233,6 +266,8 @@ def capture_core():
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
     tap('عادت‌ها', wait_for='مطالعهٔ روزانه')
     capture('approved-habits-light')
+    if os.environ.get('MENVAL_CAPTURE_GROUP') == 'core':
+        measure_habit_history()
     capture_narrow('approved-habits-320-light')
     adb('shell', 'cmd', 'uimode', 'night', 'yes')
     capture('approved-habits-dark')
