@@ -70,6 +70,7 @@ void main() {
     bool dark, {
     double scale = 1,
     int extraTasks = 0,
+    bool seedTasks = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -77,19 +78,21 @@ void main() {
     final api = _WorkspaceApi();
     final now = DateTime.now();
     DateTime at(int hour) => DateTime(now.year, now.month, now.day, hour);
-    for (final (title, hour) in [
-      ('مرور طراحی منوال', 9),
-      ('گزارش پروژه', 11),
-      ('مطالعه DDIA', 20),
-    ]) {
-      api.seed(
-        'inbox',
-        title,
-        dates: TaskDates(
-          due: TaskDue.at(at(hour), 'Asia/Tehran'),
-          durationMinutes: 60,
-        ),
-      );
+    if (seedTasks) {
+      for (final (title, hour) in [
+        ('مرور طراحی منوال', 9),
+        ('گزارش پروژه', 11),
+        ('مطالعه DDIA', 20),
+      ]) {
+        api.seed(
+          'inbox',
+          title,
+          dates: TaskDates(
+            due: TaskDue.at(at(hour), 'Asia/Tehran'),
+            durationMinutes: 60,
+          ),
+        );
+      }
     }
     for (var index = 0; index < extraTasks; index++) {
       api.seed('inbox', 'کار نمونهٔ $index');
@@ -145,6 +148,41 @@ void main() {
     return (api, key);
   }
 
+  testWidgets('desktop add task follows the empty state and saves', (
+    tester,
+  ) async {
+    final (api, _) = await pump(
+      tester,
+      const Size(1024, 768),
+      true,
+      seedTasks: false,
+    );
+    final empty = find.text('با دکمهٔ + اولین کار را اضافه کنید.');
+    final add = find.byTooltip('کار جدید').hitTestable();
+    final gap = tester.getRect(add).top - tester.getRect(empty).bottom;
+    expect(gap, inInclusiveRange(Space.lg, 2 * Space.xxl));
+
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final title = find.byKey(const ValueKey('inline-task-title')).hitTestable();
+    await tester.enterText(title, 'اولین کار');
+    await tester.tap(find.byKey(const ValueKey('inline-task-submit')));
+    await tester.pumpAndSettle();
+
+    expect(api.byTitle('اولین کار').projectId, 'inbox');
+    expect(empty, findsNothing);
+    expect(find.text('اولین کار').hitTestable(), findsOneWidget);
+    expect(title, findsOneWidget);
+  });
+
+  testWidgets('desktop add task follows a short list', (tester) async {
+    await pump(tester, const Size(1440, 900), false);
+    final add = find.byTooltip('کار جدید').hitTestable();
+    final lastTask = find.byType(TaskTile).last;
+    final gap = tester.getRect(add).top - tester.getRect(lastTask).bottom;
+    expect(gap, inInclusiveRange(Space.sm, Space.xl));
+  });
+
   testWidgets('desktop add task stays visible while scrolling', (tester) async {
     final (api, _) = await pump(
       tester,
@@ -159,6 +197,7 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
+    expect(find.text('کار نمونهٔ 39'), findsNothing);
     expect(add, findsOneWidget);
     for (final control in [
       add,
