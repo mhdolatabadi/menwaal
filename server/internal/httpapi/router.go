@@ -112,6 +112,7 @@ func NewHandler(config Config) http.Handler {
 		}
 	}
 	registerReadOnlyMCP(mux, config)
+	registerTaskWriteMCP(mux, config)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "not_found") })
 	return cors(config.AllowedOrigin, mux)
 }
