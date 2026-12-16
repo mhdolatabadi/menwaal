@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:menwaal/app/controls.dart';
 import 'package:menwaal/app/spacing.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
@@ -50,10 +51,18 @@ void main() {
     final circle = tester.getRect(
       find
           .descendant(
-            of: find.byType(TaskTile).first,
-            matching: find.byType(AnimatedContainer),
+            of: find.descendant(
+              of: find.byType(TaskTile).first,
+              matching: find.byType(MenvalCheckbox),
+            ),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is SizedBox &&
+                  widget.width == 20 &&
+                  widget.height == 20,
+            ),
           )
-          .last,
+          .first,
     );
     expect(width - circle.right, closeTo(rowStart + 16, 2));
 

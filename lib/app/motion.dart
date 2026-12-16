@@ -26,7 +26,7 @@ abstract final class Motion {
       reduced(context) ? Duration.zero : duration;
 }
 
-/// A list row that grows and fades in when it arrives, and folds away when
+/// A list row that grows in when it arrives and folds away when
 /// it leaves, calling [onExited] once it is gone.
 class RowMotion extends StatefulWidget {
   const RowMotion({
@@ -55,6 +55,15 @@ class _RowMotionState extends State<RowMotion>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     value: widget.entering ? 0 : 1,
+  );
+
+  static final _lingerFraction =
+      Motion.linger.inMicroseconds /
+      (Motion.linger + Motion.standard).inMicroseconds;
+  late final _size = CurvedAnimation(
+    parent: _controller,
+    curve: Motion.enter,
+    reverseCurve: Interval(0, 1 - _lingerFraction, curve: Motion.exit),
   );
 
   bool _exited = false;
@@ -106,35 +115,15 @@ class _RowMotionState extends State<RowMotion>
   void dispose() {
     // A row rebuilt away mid-fold still reports that it is gone.
     if (widget.leaving) _exit();
+    _size.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final linger =
-        Motion.linger.inMicroseconds /
-        (Motion.linger + Motion.standard).inMicroseconds;
-    final curve = CurvedAnimation(
-      parent: _controller,
-      curve: Motion.enter,
-      // Reversing runs t from 1 to 0: hold full size for the linger, then
-      // fold with an ease-in.
-      reverseCurve: Interval(0, 1 - linger, curve: Motion.exit),
-    );
-    return SizeTransition(
-      sizeFactor: curve,
-      alignment: AlignmentDirectional.topCenter,
-      child: FadeTransition(
-        opacity: curve,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.15),
-            end: Offset.zero,
-          ).animate(curve),
-          child: widget.child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: _size,
+    alignment: AlignmentDirectional.topCenter,
+    child: widget.child,
+  );
 }
