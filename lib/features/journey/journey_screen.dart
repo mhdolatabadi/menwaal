@@ -7,6 +7,10 @@ import 'package:menwaal/core/text/persian_digits.dart';
 import 'package:menwaal/features/projects/data/project.dart';
 import 'package:menwaal/features/tasks/data/task.dart';
 
+/// Only the web companion path replaces the usual home screen.
+bool isJourneyPath(bool web, String path) =>
+    web && (path == '/journey' || path == '/journey/');
+
 /// Count leaf tasks only, so a parent and its children are not counted twice.
 List<Task> journeySteps(List<Task> tasks) {
   final parents = tasks.map((task) => task.parentId).whereType<String>().toSet();
@@ -271,6 +275,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
+                      key: ValueKey(_project),
                       initialValue: _project,
                       isExpanded: true,
                       decoration: const InputDecoration(
