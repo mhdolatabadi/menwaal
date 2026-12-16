@@ -23,30 +23,14 @@ is not a substitute for that flow. No deployment configuration is changed.
 
 Run: cd server && go test ./internal/httpapi -run TestReadOnlyMCP
 
+## OAuth authorization-code transport (candidate, off by default)
 
-## Separate task-write development transport
+Configure the four MENWAAL_MCP_OAUTH_* / MENWAAL_MCP_PUBLIC_ORIGIN / MENWAAL_MCP_CLIENT_ID / MENWAAL_MCP_REDIRECT_URI settings in deploy/.env.example. Use the actual public HTTPS origin, exact pre-registered public client ID and exact callback URI displayed by ChatGPT (no client secret; PKCE S256). No dynamic client registration is advertised. The resource is <origin>/api/v1/mcp/oauth; scope menwaal:read. Metadata is at /.well-known/oauth-authorization-server and /.well-known/oauth-protected-resource/api/v1/mcp/oauth. The public proxy must forward both metadata paths to the API. Apply the updated proxy configuration in the actual deployment and verify it; the repository sample alone is not proof of deployment.
 
-POST /api/v1/mcp/tasks-dev is disabled unless MENWAAL_MCP_WRITE_OWNER_ID
-and MENWAAL_MCP_WRITE_TOKEN_SHA256 are configured. Its dedicated secret must
-differ from the read-only secret. Never expose this static-token development
-transport publicly or reuse normal account credentials.
+Consent uses the existing Menwaal account password, entered only on the Menwaal HTTPS origin. Codes expire in five minutes; only their hashes are persisted. Exchange binds client, redirect, resource and PKCE challenge, and consumes each code atomically. Access tokens are opaque, valid for one hour, persisted only as digests, and cannot authenticate to the regular Menwaal API. No refresh token is issued in this version: the client must reauthorize after expiry. Revoke a token at POST /api/v1/mcp-auth/revoke with client_id and token; the owner can revoke all MCP grants using their regular API session at POST /api/v1/mcp-auth/revoke-all. Disable the OAuth flag to close all OAuth routes.
 
-Tools: list_projects, list_project_tasks (including undated tasks), create_task,
-update_task. No deletion, habit or calendar mutation. The server derives owner
-from its own credential configuration, not from tool arguments.
-Create requires an explicit project ID, title and stable request_key.
-Reuse the same request_key and payload on retry; the existing store provides
-atomic deduplication. Use the existing project's ID. Task deadlines are
-YYYY-MM-DD, planned due dates may be date-only or timed with IANA timezone.
-Duration is valid only with a timed due; unscheduled estimates can be recorded
-in the description. Dependency references can likewise be recorded in the
-description until the app has a native dependency model. Updates modify only
-provided fields. A null due/deadline/duration clears that field.
+Before enabling: verify exact-head CI and real PostgreSQL integration tests, security review, correct HTTPS proxy routing, supported ChatGPT preconfigured-client setup, actual user consent and a real tools/list and tools/call. No deployment or activation is implied by this change.
 
-Before production use: implement OAuth authorization-code + PKCE, resource and
-audience validation, explicit consent and separate tasks:write scope,
-short-lived tokens and revocation. Test real owner isolation and retry behavior
-against PostgreSQL, CI and a real ChatGPT connection. Never grant writes to
-existing read-only clients automatically. Do not deploy this development route.
+## Task-write OAuth resource
 
-Test: cd server && go test ./internal/httpapi -run 'Test(ReadOnlyMCP|MCPTaskWrite)'
+Set MENWAAL_MCP_TASK_WRITE_ENABLED=true in addition to the OAuth settings to enable <origin>/api/v1/mcp/tasks with scope tasks:write. The read-only resource and tokens cannot invoke these tools; a fresh consent flow is required. Task-write grants can read the owner's projects and project tasks and create/update tasks, but cannot delete or mutate calendar/habits. Use a stable create request key per import row. Estimates without a timed due and dependency IDs belong in the task description. The static development task route is not required for this OAuth resource and should remain disabled. No refresh token is issued; reauthorize when the one-hour token expires.

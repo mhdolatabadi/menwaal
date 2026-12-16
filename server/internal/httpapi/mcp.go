@@ -61,6 +61,19 @@ func readOnlyMCP(cfg Config, owner string, digest []byte) http.Handler {
 }
 
 func mcpTransport(cfg Config, owner string, digest []byte, serverName string, tools func() []mcpTool, call func(context.Context, Config, string, string, json.RawMessage) (any, string)) http.Handler {
+	return mcpAuthenticatedTransport(cfg, serverName, tools, call, func(w http.ResponseWriter, r *http.Request) (string, bool) {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		sum := sha256.Sum256([]byte(token))
+		if !ok || len(token) < 32 || subtle.ConstantTimeCompare(sum[:], digest) != 1 {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			w.WriteHeader(http.StatusUnauthorized)
+			return "", false
+		}
+		return owner, true
+	})
+}
+
+func mcpAuthenticatedTransport(cfg Config, serverName string, tools func() []mcpTool, call func(context.Context, Config, string, string, json.RawMessage) (any, string), authenticate func(http.ResponseWriter, *http.Request) (string, bool)) http.Handler {
 	limits := newRateLimiter(30, time.Minute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -68,11 +81,8 @@ func mcpTransport(cfg Config, owner string, digest []byte, serverName string, to
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		sum := sha256.Sum256([]byte(token))
-		if !ok || len(token) < 32 || subtle.ConstantTimeCompare(sum[:], digest) != 1 {
-			w.Header().Set("WWW-Authenticate", "Bearer")
-			w.WriteHeader(http.StatusUnauthorized)
+		owner, ok := authenticate(w, r)
+		if !ok {
 			return
 		}
 		if r.Method != http.MethodPost {
