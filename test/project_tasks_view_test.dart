@@ -9,6 +9,8 @@ import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 
+import 'package:menwaal/features/tasks/presentation/task_tile.dart';
+
 import 'support/fake_tasks_api.dart';
 
 const _work = Project(id: 'p1', name: 'کار', color: '#2563eb');
@@ -302,6 +304,35 @@ void main() {
     await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
     await tester.pumpAndSettle();
     expect(completedRows, findsNWidgets(5));
+  });
+
+  testWidgets('sorts siblings while preserving saved manual order', (
+    tester,
+  ) async {
+    final parent = api.seed('p1', 'الف');
+    api.seed('p1', 'زیرکار', parent: parent);
+    api.seed('p1', 'ب', priority: TaskPriority.p1);
+    await pumpView(tester, size: const Size(320, 740));
+
+    List<String> titles() => tester
+        .widgetList<TaskTile>(find.byType(TaskTile))
+        .map((tile) => tile.task.title)
+        .toList();
+    expect(titles(), ['الف', 'زیرکار', 'ب']);
+
+    await tester.tap(find.byTooltip('مرتب‌سازی: دستی'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اولویت').last);
+    await tester.pumpAndSettle();
+    expect(titles(), ['ب', 'الف', 'زیرکار']);
+    expect(find.byTooltip('جابه‌جا کردن'), findsNothing);
+
+    await tester.tap(find.byTooltip('مرتب‌سازی: اولویت'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('دستی').last);
+    await tester.pumpAndSettle();
+    expect(titles(), ['الف', 'زیرکار', 'ب']);
+    expect(api.reorders, isEmpty);
   });
 
   testWidgets('the detail sheet edits, moves and deletes with undo', (

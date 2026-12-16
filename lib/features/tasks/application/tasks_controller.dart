@@ -96,17 +96,27 @@ class TasksController extends ChangeNotifier {
 
   /// Open tasks of a section as (task, depth) rows: each top-level task, then
   /// its subtasks one level deeper unless it is folded.
-  List<(Task, int)> openTree(String? sectionId) {
+  List<(Task, int)> openTree(String? sectionId, {Comparator<Task>? compare}) {
+    List<Task> ordered(List<Task> tasks) {
+      if (compare != null) {
+        tasks.sort((a, b) {
+          final result = compare(a, b);
+          return result == 0 ? a.sortOrder.compareTo(b.sortOrder) : result;
+        });
+      }
+      return tasks;
+    }
+
     final rows = <(Task, int)>[];
     void visit(Task task, int depth) {
       rows.add((task, depth));
       if (isFolded(task)) return;
-      for (final child in openChildren(task)) {
+      for (final child in ordered(openChildren(task))) {
         visit(child, depth + 1);
       }
     }
 
-    for (final task in openIn(sectionId)) {
+    for (final task in ordered(openIn(sectionId))) {
       visit(task, 0);
     }
     return rows;
