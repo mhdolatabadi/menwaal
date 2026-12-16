@@ -29,7 +29,8 @@ import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 /// Readable width for the task list on wide screens.
 enum _TaskSort {
   manual('دستی'),
-  due('تاریخ سررسید'),
+  due('تاریخ برنامه‌ریزی'),
+  deadline('تاریخ ددلاین'),
   priority('اولویت'),
   title('عنوان');
 
@@ -47,6 +48,15 @@ int _compareDue(Task a, Task b) {
   return (first.localTime ?? first.day).compareTo(
     second.localTime ?? second.day,
   );
+}
+
+int _compareDeadline(Task a, Task b) {
+  final first = a.deadline;
+  final second = b.deadline;
+  if (first == null) return second == null ? 0 : 1;
+  if (second == null) return -1;
+  // Deadlines are date-only ISO strings (YYYY-MM-DD).
+  return first.compareTo(second);
 }
 
 const _maxListWidth = 760.0;
@@ -292,6 +302,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     final Comparator<Task>? compare = switch (_sort) {
       _TaskSort.manual => null,
       _TaskSort.due => _compareDue,
+      _TaskSort.deadline => _compareDeadline,
       _TaskSort.priority => (a, b) => a.priority.level.compareTo(
         b.priority.level,
       ),

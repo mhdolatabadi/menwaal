@@ -309,9 +309,25 @@ void main() {
   testWidgets('sorts siblings while preserving saved manual order', (
     tester,
   ) async {
-    final parent = api.seed('p1', 'الف');
+    final parent = api.seed(
+      'p1',
+      'الف',
+      dates: TaskDates(
+        due: TaskDue.onDay(DateTime(2026, 12, 14)),
+        deadline: '2026-12-13',
+      ),
+    );
     api.seed('p1', 'زیرکار', parent: parent);
-    api.seed('p1', 'ب', priority: TaskPriority.p1);
+    api.seed(
+      'p1',
+      'ب',
+      priority: TaskPriority.p1,
+      dates: TaskDates(
+        due: TaskDue.onDay(DateTime(2026, 12, 12)),
+        deadline: '2026-12-15',
+      ),
+    );
+    api.seed('p1', 'بدون ددلاین');
     await pumpView(tester, size: const Size(320, 740));
 
     List<String> titles() => tester
@@ -325,20 +341,26 @@ void main() {
       ),
     );
 
-    expect(titles(), ['الف', 'زیرکار', 'ب']);
+    expect(titles(), ['الف', 'زیرکار', 'ب', 'بدون ددلاین']);
 
     await tester.tap(find.byTooltip('مرتب‌سازی: دستی'));
     await tester.pumpAndSettle();
     await tester.tap(sortOption('اولویت'));
     await tester.pumpAndSettle();
-    expect(titles(), ['ب', 'الف', 'زیرکار']);
+    expect(titles(), ['ب', 'الف', 'زیرکار', 'بدون ددلاین']);
     expect(find.byTooltip('جابه‌جا کردن'), findsNothing);
 
     await tester.tap(find.byTooltip('مرتب‌سازی: اولویت'));
     await tester.pumpAndSettle();
+    await tester.tap(sortOption('تاریخ ددلاین'));
+    await tester.pumpAndSettle();
+    expect(titles(), ['الف', 'زیرکار', 'ب', 'بدون ددلاین']);
+
+    await tester.tap(find.byTooltip('مرتب‌سازی: تاریخ ددلاین'));
+    await tester.pumpAndSettle();
     await tester.tap(sortOption('دستی'));
     await tester.pumpAndSettle();
-    expect(titles(), ['الف', 'زیرکار', 'ب']);
+    expect(titles(), ['الف', 'زیرکار', 'ب', 'بدون ددلاین']);
     expect(api.reorders, isEmpty);
   });
 
