@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"crypto/sha256"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
