@@ -27,6 +27,38 @@ import 'package:menwaal/features/tasks/presentation/task_messages.dart';
 import 'package:menwaal/features/tasks/presentation/task_tile.dart';
 
 /// Readable width for the task list on wide screens.
+enum _TaskSort {
+  manual('دستی'),
+  due('تاریخ برنامه‌ریزی'),
+  deadline('تاریخ ددلاین'),
+  priority('اولویت'),
+  title('عنوان');
+
+  const _TaskSort(this.label);
+  final String label;
+}
+
+int _compareDue(Task a, Task b) {
+  final first = a.due;
+  final second = b.due;
+  if (first == null) return second == null ? 0 : 1;
+  if (second == null) return -1;
+  final dayOrder = first.day.compareTo(second.day);
+  if (dayOrder != 0) return dayOrder;
+  return (first.localTime ?? first.day).compareTo(
+    second.localTime ?? second.day,
+  );
+}
+
+int _compareDeadline(Task a, Task b) {
+  final first = a.deadline;
+  final second = b.deadline;
+  if (first == null) return second == null ? 0 : 1;
+  if (second == null) return -1;
+  // Deadlines are date-only ISO strings (YYYY-MM-DD).
+  return first.compareTo(second);
+}
+
 const _maxListWidth = 760.0;
 const _listGutter = Space.gutter - 2;
 const _completedBatchSize = 5;
@@ -115,6 +147,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   late final ProjectLayouts _layouts =
       widget.layouts ?? ProjectLayouts(store: SecureCalendarSettingsStore());
   ProjectLayout _layout = ProjectLayout.list;
+  _TaskSort _sort = _TaskSort.manual;
   int _completedLimit = _completedBatchSize;
 
   Future<void> _setLayout(ProjectLayout layout) async {
@@ -265,15 +298,32 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
 
   /// The open list: tasks without a section, then each section's header and
   /// (unless it is collapsed) its tasks, each followed by its subtasks.
-  List<_Row> _rows() => [
-    for (final (task, depth) in _tasks.openTree(null)) _TaskRow(task, depth),
-    for (final section in _tasks.sections) ...[
-      _HeaderRow(section),
-      if (!section.isCollapsed)
-        for (final (task, depth) in _tasks.openTree(section.id))
-          _TaskRow(task, depth),
-    ],
-  ];
+  List<_Row> _rows() {
+    final Comparator<Task>? compare = switch (_sort) {
+      _TaskSort.manual => null,
+      _TaskSort.due => _compareDue,
+      _TaskSort.deadline => _compareDeadline,
+      _TaskSort.priority => (a, b) => a.priority.level.compareTo(
+        b.priority.level,
+      ),
+      _TaskSort.title => (a, b) => a.title.toLowerCase().compareTo(
+        b.title.toLowerCase(),
+      ),
+    };
+    return [
+      for (final (task, depth) in _tasks.openTree(null, compare: compare))
+        _TaskRow(task, depth),
+      for (final section in _tasks.sections) ...[
+        _HeaderRow(section),
+        if (!section.isCollapsed)
+          for (final (task, depth) in _tasks.openTree(
+            section.id,
+            compare: compare,
+          ))
+            _TaskRow(task, depth),
+      ],
+    ];
+  }
 
   /// A dropped task joins the section whose header is above it, at the level
   /// of the task above it: as its sibling, or as the first subtask when the
@@ -649,7 +699,30 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     );
     final actions = [
       layoutToggle,
-      if (!board) ...[const SizedBox(width: Space.sm), completedToggle],
+      if (!board) ...[
+        const SizedBox(width: Space.sm),
+        completedToggle,
+        const SizedBox(width: Space.sm),
+        _toolbarSurface(
+          inset: _sort != _TaskSort.manual,
+          child: SizedBox.square(
+            dimension: 48,
+            child: PopupMenuButton<_TaskSort>(
+              tooltip: 'مرتب‌سازی: ${_sort.label}',
+              icon: const Icon(Icons.sort_rounded),
+              onSelected: (sort) => setState(() => _sort = sort),
+              itemBuilder: (context) => [
+                for (final sort in _TaskSort.values)
+                  CheckedPopupMenuItem(
+                    value: sort,
+                    checked: sort == _sort,
+                    child: Text(sort.label),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     ];
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final topPadding = MediaQuery.paddingOf(context).top;
@@ -821,8 +894,12 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                                     : _open(task),
                                 // Beside the checkbox where a pointer reveals it
                                 // on hover; at the row's end on touch screens.
-                                leading: touch ? null : handle(index),
-                                trailing: touch ? handle(index) : null,
+                                leading: touch || _sort != _TaskSort.manual
+                                    ? null
+                                    : handle(index),
+                                trailing: touch && _sort == _TaskSort.manual
+                                    ? handle(index)
+                                    : null,
                               ),
                             ),
                           ),

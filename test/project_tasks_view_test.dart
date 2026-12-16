@@ -9,6 +9,8 @@ import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:menwaal/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menwaal/features/tasks/presentation/task_detail_sheet.dart';
 
+import 'package:menwaal/features/tasks/presentation/task_tile.dart';
+
 import 'support/fake_tasks_api.dart';
 
 const _work = Project(id: 'p1', name: 'کار', color: '#2563eb');
@@ -302,6 +304,64 @@ void main() {
     await tester.tap(find.byTooltip('نمایش انجام‌شده‌ها'));
     await tester.pumpAndSettle();
     expect(completedRows, findsNWidgets(5));
+  });
+
+  testWidgets('sorts siblings while preserving saved manual order', (
+    tester,
+  ) async {
+    final parent = api.seed(
+      'p1',
+      'الف',
+      dates: TaskDates(
+        due: TaskDue.onDay(DateTime(2026, 12, 14)),
+        deadline: '2026-12-13',
+      ),
+    );
+    api.seed('p1', 'زیرکار', parent: parent);
+    api.seed(
+      'p1',
+      'ب',
+      priority: TaskPriority.p1,
+      dates: TaskDates(
+        due: TaskDue.onDay(DateTime(2026, 12, 12)),
+        deadline: '2026-12-15',
+      ),
+    );
+    api.seed('p1', 'بدون ددلاین');
+    await pumpView(tester, size: const Size(320, 740));
+
+    List<String> titles() => tester
+        .widgetList<TaskTile>(find.byType(TaskTile))
+        .map((tile) => tile.task.title)
+        .toList();
+    Finder sortOption(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CheckedPopupMenuItem,
+      ),
+    );
+
+    expect(titles(), ['الف', 'زیرکار', 'ب', 'بدون ددلاین']);
+
+    await tester.tap(find.byTooltip('مرتب‌سازی: دستی'));
+    await tester.pumpAndSettle();
+    await tester.tap(sortOption('اولویت'));
+    await tester.pumpAndSettle();
+    expect(titles(), ['ب', 'الف', 'زیرکار', 'بدون ددلاین']);
+    expect(find.byTooltip('جابه‌جا کردن'), findsNothing);
+
+    await tester.tap(find.byTooltip('مرتب‌سازی: اولویت'));
+    await tester.pumpAndSettle();
+    await tester.tap(sortOption('تاریخ ددلاین'));
+    await tester.pumpAndSettle();
+    expect(titles(), ['الف', 'زیرکار', 'ب', 'بدون ددلاین']);
+
+    await tester.tap(find.byTooltip('مرتب‌سازی: تاریخ ددلاین'));
+    await tester.pumpAndSettle();
+    await tester.tap(sortOption('دستی'));
+    await tester.pumpAndSettle();
+    expect(titles(), ['الف', 'زیرکار', 'ب', 'بدون ددلاین']);
+    expect(api.reorders, isEmpty);
   });
 
   testWidgets('the detail sheet edits, moves and deletes with undo', (
