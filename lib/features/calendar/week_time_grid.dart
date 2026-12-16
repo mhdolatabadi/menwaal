@@ -9,11 +9,12 @@ import 'package:menwaal/features/tasks/data/task.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:menwaal/core/widgets/safe_bottom_sheet.dart';
+import 'package:menwaal/app/controls.dart';
 import 'package:menwaal/app/press_depth.dart';
 import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/app/spacing.dart';
 
-/// Scrollable, accessible seven-day timetable with real-time positions.
-/// This is a view of Menval tasks, not a Google Calendar data import.
+/// Weekly timetable on wide screens and a selected-day agenda on narrow ones.
 class WeekTimeGrid extends StatefulWidget {
   const WeekTimeGrid({
     super.key,
@@ -48,7 +49,8 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   late final ScrollController _vertical = ScrollController(
     initialScrollOffset: 8 * _hourHeight,
   );
-  static const _controlRadius = 12.0;
+  static const _controlRadius = Soft.controlRadius;
+  bool _showHours = false;
 
   @override
   void dispose() {
@@ -60,10 +62,19 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final scheme = Theme.of(context).colorScheme;
-      // Keep all seven weekday lanes visible on mobile without horizontal scroll.
+
       final rtl = Directionality.of(context) == TextDirection.rtl;
       final width = constraints.maxWidth;
-      final dayWidth = (width - _gutter) / 7;
+      final compact = width < 600;
+      final selectedIndex = daysBetween(
+        widget.start,
+        widget.selected,
+      ).clamp(0, 6);
+      final visibleDays = compact
+          ? [selectedIndex]
+          : List.generate(7, (i) => i);
+      final dayWidth = (width - _gutter) / visibleDays.length;
+      final headerWidth = compact ? width / 7 : dayWidth;
       final days = [
         for (var i = 0; i < 7; i++)
           DateTime(widget.start.year, widget.start.month, widget.start.day + i),
@@ -93,135 +104,263 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
             height: 64,
             child: Row(
               children: [
-                if (!rtl) const SizedBox(width: _gutter),
+                if (!compact && !rtl) const SizedBox(width: _gutter),
                 for (final day in days)
-                  SizedBox(width: dayWidth, child: _dayHeader(day, dayWidth)),
-                if (rtl) const SizedBox(width: _gutter),
+                  SizedBox(
+                    width: headerWidth,
+                    child: _dayHeader(day, headerWidth, compact: compact),
+                  ),
+                if (!compact && rtl) const SizedBox(width: _gutter),
               ],
             ),
           ),
-          SizedBox(
-            height: allDayHeight,
-            child: Row(
-              children: [
-                if (!rtl)
-                  SizedBox(
-                    width: _gutter,
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'تمام‌روز',
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
+          if (compact)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      formatDate(
+                        days[selectedIndex],
+                        CalendarScope.of(context),
+                        withWeekday: true,
                       ),
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
-                for (var day = 0; day < 7; day++)
-                  SizedBox(
-                    width: dayWidth,
-                    child: _allDayCell(days[day], allDay[day]),
+                  MenvalIconButton(
+                    tooltip: _showHours ? 'نمای فهرست روز' : 'نمای ساعتی روز',
+                    onPressed: () => setState(() => _showHours = !_showHours),
+                    icon: _showHours
+                        ? Icons.view_agenda_outlined
+                        : Icons.schedule,
                   ),
-                if (rtl)
-                  SizedBox(
-                    width: _gutter,
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'تمام‌روز',
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _vertical,
-              child: SizedBox(
-                height: 24 * _hourHeight + 80,
-                child: Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    for (var day = 0; day < 7; day++)
-                      Positioned(
-                        top: 0,
-                        bottom: 80,
-                        right: rtl ? day * dayWidth + 3 : null,
-                        left: rtl ? null : _gutter + day * dayWidth + 3,
-                        width: dayWidth - 6,
-                        child: _TimeSelectionLane(
-                          key: ValueKey('week-time-lane-${dateKey(days[day])}'),
-                          hourHeight: _hourHeight,
-                          onSelected: widget.onSelectTimeRange == null
-                              ? null
-                              : (start, end) => widget.onSelectTimeRange!(
-                                  days[day],
-                                  start,
-                                  end,
-                                ),
-                        ),
-                      ),
-                    // One shared hour gutter keeps each lane aligned.
-                    for (var hour = 0; hour < 24; hour++)
-                      Positioned(
-                        top: hour * _hourHeight + 4,
-                        left: 2,
-                        width: _gutter - 8,
+          if (compact && !_showHours)
+            Expanded(
+              child: _dayAgenda(
+                days[selectedIndex],
+                allDay[selectedIndex],
+                blocks
+                    .where((block) => block.dayIndex == selectedIndex)
+                    .toList(),
+              ),
+            )
+          else ...[
+            SizedBox(
+              height: allDayHeight,
+              child: Row(
+                children: [
+                  if (!rtl)
+                    SizedBox(
+                      width: _gutter,
+                      child: Center(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            persianDigits(
-                              '${hour.toString().padLeft(2, '0')}:00',
-                            ),
+                            'تمام‌روز',
                             maxLines: 1,
                             style: Theme.of(context).textTheme.labelSmall,
                           ),
                         ),
                       ),
-                    for (final placement in blocks)
-                      _event(placement, dayWidth, scheme),
-                    if (todayIndex >= 0 && todayIndex < 7)
-                      Positioned(
-                        top: timeY,
-                        right: rtl ? todayIndex * dayWidth : null,
-                        left: rtl ? null : _gutter + todayIndex * dayWidth,
-                        width: dayWidth,
-                        child: IgnorePointer(
-                          child: Center(
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: scheme.onSurfaceVariant,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: scheme.shadow.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                    blurRadius: 4,
+                    ),
+                  for (final day in visibleDays)
+                    SizedBox(
+                      width: dayWidth,
+                      child: _allDayCell(days[day], allDay[day]),
+                    ),
+                  if (rtl)
+                    SizedBox(
+                      width: _gutter,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'تمام‌روز',
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _vertical,
+                child: SizedBox(
+                  height: 24 * _hourHeight + 80,
+                  child: Stack(
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      for (final day in visibleDays)
+                        Positioned(
+                          top: 0,
+                          bottom: 80,
+                          right: rtl
+                              ? (compact ? 0 : day) * dayWidth + 3
+                              : null,
+                          left: rtl
+                              ? null
+                              : _gutter + (compact ? 0 : day) * dayWidth + 3,
+                          width: dayWidth - 6,
+                          child: _TimeSelectionLane(
+                            key: ValueKey(
+                              'week-time-lane-${dateKey(days[day])}',
+                            ),
+                            hourHeight: _hourHeight,
+                            onSelected: widget.onSelectTimeRange == null
+                                ? null
+                                : (start, end) => widget.onSelectTimeRange!(
+                                    days[day],
+                                    start,
+                                    end,
                                   ),
-                                ],
+                          ),
+                        ),
+                      // One shared hour gutter keeps each lane aligned.
+                      for (var hour = 0; hour < 24; hour++)
+                        Positioned(
+                          top: hour * _hourHeight + 4,
+                          left: 2,
+                          width: _gutter - 8,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              persianDigits(
+                                '${hour.toString().padLeft(2, '0')}:00',
+                              ),
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                          ),
+                        ),
+                      for (final placement in blocks)
+                        if (!compact || placement.dayIndex == selectedIndex)
+                          _event(
+                            placement,
+                            dayWidth,
+                            scheme,
+                            compact ? 0 : placement.dayIndex,
+                          ),
+                      if (visibleDays.contains(todayIndex))
+                        Positioned(
+                          top: timeY,
+                          right: rtl
+                              ? (compact ? 0 : todayIndex) * dayWidth
+                              : null,
+                          left: rtl
+                              ? null
+                              : _gutter + (compact ? 0 : todayIndex) * dayWidth,
+                          width: dayWidth,
+                          child: IgnorePointer(
+                            child: Center(
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: scheme.onSurfaceVariant,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: scheme.shadow.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      blurRadius: 4,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       );
     },
   );
+
+  Widget _dayAgenda(
+    DateTime day,
+    List<Task> allDay,
+    List<WeekEventPlacement> blocks,
+  ) {
+    final theme = Theme.of(context);
+    return ListView.separated(
+      key: ValueKey('calendar-agenda-${dateKey(day)}'),
+      padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.md, 80),
+      itemCount: math.max(1, allDay.length + blocks.length),
+      separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
+      itemBuilder: (context, index) {
+        if (allDay.isEmpty && blocks.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Text(
+              'برای این روز کاری یا رویدادی ثبت نشده',
+              style: theme.textTheme.bodyMedium,
+            ),
+          );
+        }
+        final block = index < allDay.length
+            ? null
+            : blocks[index - allDay.length];
+        final task = block == null ? allDay[index] : block.task;
+        final event = block?.event;
+        return SoftTile(
+          radius: _controlRadius,
+          depth: 3,
+          onTap: event != null
+              ? () => widget.onOpenEvent?.call(event)
+              : () => widget.onOpenTask(task!),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event?.title ?? task!.title,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                Text(
+                  block == null ? 'تمام‌روز' : _displayTime(block),
+                  textDirection: block == null ? null : TextDirection.ltr,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _clock(int minute) => persianDigits(
+    '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}',
+  );
+
+  String _displayTime(WeekEventPlacement block) {
+    final start = _clock(block.startMinute);
+    return block.event == null && block.task?.durationMinutes == null
+        ? start
+        : '$start–${_clock(block.endMinute)}';
+  }
 
   Widget _allDayCell(DateTime day, List<Task> tasks) {
     if (tasks.isEmpty) return const SizedBox.shrink();
@@ -300,12 +439,12 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     );
   }
 
-  Widget _dayHeader(DateTime day, double width) {
+  Widget _dayHeader(DateTime day, double width, {required bool compact}) {
     final settings = CalendarScope.of(context);
     final theme = Theme.of(context);
     final selected = daysBetween(widget.selected, day) == 0;
     final content = SizedBox(
-      width: math.max(0.0, width - 12),
+      width: math.max(0.0, width - (compact ? Space.xs : Space.md)),
       height: 56,
       child: Center(
         child: FittedBox(
@@ -361,7 +500,12 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     );
   }
 
-  Widget _event(WeekEventPlacement block, double dayWidth, ColorScheme scheme) {
+  Widget _event(
+    WeekEventPlacement block,
+    double dayWidth,
+    ColorScheme scheme,
+    int laneIndex,
+  ) {
     const dayInset = 6.0;
     final laneWidth = (dayWidth - 2 * dayInset) / block.columns;
     final gap = math.min(4.0, laneWidth / 4);
@@ -373,16 +517,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         (block.endMinute - block.startMinute) / 60 * _hourHeight - 2,
       ),
     );
-    // Each overnight segment belongs to its own calendar day. The original
-    // task due time is still available in the task details sheet.
-    String clock(int minute) => persianDigits(
-      '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}',
-    );
-    final startTime = clock(block.startMinute);
-    final displayTime =
-        block.event == null && block.task?.durationMinutes == null
-        ? startTime
-        : '$startTime–${clock(block.endMinute)}';
+    final displayTime = _displayTime(block);
     final external = block.event?.readOnly == true;
     final color = block.task?.isCompleted == true
         ? scheme.onSurfaceVariant
@@ -391,8 +526,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         : scheme.onSurface;
     final textColor = scheme.onSurfaceVariant;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final offset =
-        block.dayIndex * dayWidth + block.column * laneWidth + dayInset;
+    final offset = laneIndex * dayWidth + block.column * laneWidth + dayInset;
     return Positioned(
       top: top,
       right: rtl ? offset : null,
@@ -440,7 +574,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      laneWidth < 100 ? clock(block.startMinute) : displayTime,
+                      laneWidth < 100 ? _clock(block.startMinute) : displayTime,
                       maxLines: 1,
                       style: TextStyle(color: textColor, fontSize: 10),
                     ),
