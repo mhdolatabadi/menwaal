@@ -142,6 +142,19 @@ func mcpAuthenticatedTransport(cfg Config, serverName string, tools func() []mcp
 				mcpError(w, req.ID, -32602, "Invalid params")
 				return
 			}
+			// Reject tools outside the authenticated resource's advertised list
+			// before inspecting their arguments or calling any storage method.
+			allowed := false
+			for _, tool := range tools() {
+				if tool.Name == p.Name {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				mcpResult(w, req.ID, map[string]any{"isError": true, "content": []map[string]string{{"type": "text", "text": "Unknown tool"}}})
+				return
+			}
 			result, err := call(ctx, cfg, owner, p.Name, p.Arguments)
 			if err != "" {
 				mcpResult(w, req.ID, map[string]any{"isError": true, "content": []map[string]string{{"type": "text", "text": err}}})

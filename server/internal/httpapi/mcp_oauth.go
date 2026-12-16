@@ -68,6 +68,9 @@ func registerMCPOAuth(mux *http.ServeMux, cfg Config) {
 		resources:   []mcpOAuthResource{{"/api/v1/mcp/oauth", "menwaal:read", "menwaal", mcpTools, mcpCall}},
 		loginLimits: newRateLimiter(8, time.Minute), tokenLimits: newRateLimiter(60, time.Minute),
 	}
+	if os.Getenv("MENWAAL_MCP_TASK_WRITE_ENABLED") == "true" {
+		s.resources = append(s.resources, mcpOAuthResource{"/api/v1/mcp/tasks", "tasks:write", "menwaal-tasks", mcpTaskTools, mcpTaskCall})
+	}
 	s.routes(mux)
 }
 
