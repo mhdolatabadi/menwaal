@@ -127,6 +127,18 @@ func TestMCPOAuthReadFlow(t *testing.T) {
 			t.Fatal("create dated task", code)
 		}
 	}
+	for _, entry := range []struct{ token, title string }{{alice, "Alice event"}, {bob, "Bob event"}} {
+		if code := api.do("POST", "/api/v1/events", entry.token, map[string]any{
+			"title": entry.title, "start_at": "2027-01-01T10:00:00Z", "end_at": "2027-01-01T11:00:00Z", "time_zone": "UTC",
+		}, nil); code != 201 {
+			t.Fatal("create event", code)
+		}
+	}
+	for _, entry := range []struct{ token, title string }{{alice, "Alice habit"}, {bob, "Bob habit"}} {
+		if code := api.do("POST", "/api/v1/habits", entry.token, map[string]any{"name": entry.title}, nil); code != 201 {
+			t.Fatal("create habit", code)
+		}
+	}
 	form := oauthCode(t, api, "mcp-alice@example.com", path, scope)
 	form.Set("code_verifier", strings.Repeat("x", 43))
 	if rec := oauthRequest(api, "POST", mcpAuthPath+"/token", form, nil, ""); rec.Code != 400 {
@@ -150,6 +162,18 @@ func TestMCPOAuthReadFlow(t *testing.T) {
 	raw, _ := json.Marshal(result)
 	if !strings.Contains(string(raw), "Alice only") || strings.Contains(string(raw), "Bob secret") {
 		t.Fatal("owner isolation failure", string(raw))
+	}
+	for _, check := range []struct{ call, own, foreign string }{
+		{`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_calendar_events","arguments":{"from":"2027-01-01T00:00:00Z","to":"2027-01-02T00:00:00Z"}}}`, "Alice event", "Bob event"},
+		{`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"list_habits","arguments":{}}}`, "Alice habit", "Bob habit"},
+	} {
+		if code := api.do("POST", path, token, check.call, &result); code != 200 {
+			t.Fatal("read", code)
+		}
+		raw, _ = json.Marshal(result)
+		if !strings.Contains(string(raw), check.own) || strings.Contains(string(raw), check.foreign) {
+			t.Fatal("owner isolation failure", string(raw))
+		}
 	}
 	const write = `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"create_task","arguments":{}}}`
 	if code := api.do("POST", path, token, write, &result); code != 200 {
