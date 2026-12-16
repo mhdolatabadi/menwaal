@@ -80,13 +80,6 @@ void expectVisibleWeek(WidgetTester tester, {required double bottom}) {
   expect(grid.left, greaterThanOrEqualTo(0));
   expect(grid.right, lessThanOrEqualTo(320));
   expect(grid.bottom, lessThanOrEqualTo(bottom));
-  final hour = tester.getRect(find.text('۰۸:۰۰'));
-  expect(hour.left, greaterThanOrEqualTo(grid.left));
-  expect(hour.right, lessThanOrEqualTo(days.last.left));
-  expect(
-    tester.getRect(find.text('تمام‌روز')).right,
-    lessThanOrEqualTo(days.last.left),
-  );
 }
 
 void main() {
@@ -264,6 +257,38 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('narrow agenda keeps overlapping titles wide and switches days', (
+    tester,
+  ) async {
+    final api = FakeCalendarEventsApi();
+    await pumpCalendar(tester, api, size: const Size(320, 740));
+    final title = find.byKey(const ValueKey('event-title'));
+    for (final name in ['جلسهٔ طراحی نسخهٔ وب', 'مرور هم‌زمان گزارش پروژه']) {
+      await tester.tap(find.byTooltip('رویداد جدید'));
+      await tester.pumpAndSettle();
+      await tester.enterText(title, name);
+      await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.text(name)).width, greaterThan(110));
+    }
+    await tester.tap(find.byTooltip('نمای ساعتی روز'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('week-time-lane-2026-11-23')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('week-time-lane-2026-11-24')),
+      findsNothing,
+    );
+    await tester.tap(find.byTooltip('نمای فهرست روز'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('week-day-2026-11-24')));
+    await tester.pumpAndSettle();
+    expect(find.text('مرور هم‌زمان گزارش پروژه'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('large text and keyboard keep inline controls and week visible', (
     tester,

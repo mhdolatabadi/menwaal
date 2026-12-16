@@ -79,9 +79,7 @@ void main() {
     expect(find.text('بستن'), findsOneWidget);
   });
 
-  testWidgets('all-day overflow exposes hidden tasks on narrow RTL screens', (
-    tester,
-  ) async {
+  testWidgets('narrow agenda scrolls through all-day tasks', (tester) async {
     tester.view.physicalSize = const Size(320, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -99,16 +97,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final overflow = find.byKey(const ValueKey('week-all-day-more-2026-11-23'));
-    expect(overflow, findsOneWidget);
-    expect(tester.getSize(overflow).height, inInclusiveRange(48, 64));
-    await tester.tap(overflow);
-    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('کار تمام‌روز 11'),
-      200,
+      180,
       scrollable: find.descendant(
-        of: find.byType(BottomSheet),
+        of: find.byKey(const ValueKey('calendar-agenda-2026-11-23')),
         matching: find.byType(Scrollable),
       ),
     );
@@ -250,7 +243,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(app((from, to) async => []));
     await tester.pumpAndSettle();
-    expect(find.text('تمام‌روز'), findsOneWidget);
+    expect(find.text('برای این روز کاری یا رویدادی ثبت نشده'), findsOneWidget);
     expect(find.text('امروز'), findsOneWidget);
     final daySelector = find.byKey(const ValueKey('week-day-2026-11-23'));
     expect(daySelector, findsOneWidget);
