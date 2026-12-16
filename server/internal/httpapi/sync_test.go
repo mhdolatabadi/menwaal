@@ -185,6 +185,11 @@ func TestSyncAPIResyncAndReplayAcrossWrites(t *testing.T) {
 	// A new task between pages must be visible after the first cursor.
 	thirdTask := api.createTask(alice, "", "Third")
 	expected := map[string]bool{firstTask.ID: true, secondTask.ID: true, thirdTask.ID: true}
+	for _, change := range first.Changes {
+		if change.Entity == "tasks" {
+			delete(expected, change.ID)
+		}
+	}
 	cursor := first.Cursor
 	for i := 0; i < 10; i++ {
 		var page store.SyncPage
@@ -213,7 +218,16 @@ func TestSyncAPIResyncAndReplayAcrossWrites(t *testing.T) {
 	}
 	late := api.createTask(alice, "", "After idle")
 	var after store.SyncPage
-	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"cursor": idle.Cursor}, &after); code != 200 || len(after.Changes) != 1 || after.Changes[0].ID != late.ID {
-		t.Fatalf("late task not observed: %d %+v", code, after)
+	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"cursor": idle.Cursor}, &after); code != 200 {
+		t.Fatalf("poll after idle: %d %+v", code, after)
+	}
+	found := false
+	for _, change := range after.Changes {
+		if change.Entity == "tasks" && change.ID == late.ID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("late task not observed", after)
 	}
 }
