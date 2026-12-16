@@ -256,7 +256,8 @@ def capture_core():
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
     time.sleep(2)
     # Review the actual approved destinations, including narrow RTL and 2x text.
-    tap('تقویم', wait_for='تمام‌روز')
+    # Week navigation is present in both the compact agenda and the wide grid.
+    tap('تقویم', wait_for='هفتهٔ قبل')
     capture('approved-week-dark')
     capture_narrow('approved-week-320-dark')
     adb('shell', 'cmd', 'uimode', 'night', 'no')
