@@ -318,18 +318,25 @@ void main() {
         .widgetList<TaskTile>(find.byType(TaskTile))
         .map((tile) => tile.task.title)
         .toList();
+    Finder sortOption(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CheckedPopupMenuItem,
+      ),
+    );
+
     expect(titles(), ['الف', 'زیرکار', 'ب']);
 
     await tester.tap(find.byTooltip('مرتب‌سازی: دستی'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('اولویت').last);
+    await tester.tap(sortOption('اولویت'));
     await tester.pumpAndSettle();
     expect(titles(), ['ب', 'الف', 'زیرکار']);
     expect(find.byTooltip('جابه‌جا کردن'), findsNothing);
 
     await tester.tap(find.byTooltip('مرتب‌سازی: اولویت'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('دستی').last);
+    await tester.tap(sortOption('دستی'));
     await tester.pumpAndSettle();
     expect(titles(), ['الف', 'زیرکار', 'ب']);
     expect(api.reorders, isEmpty);
