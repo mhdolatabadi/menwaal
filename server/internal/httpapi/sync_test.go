@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
@@ -117,5 +118,102 @@ func TestSyncAPIPaginationHasNoGapsOrDuplicates(t *testing.T) {
 	var idle store.SyncPage
 	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"cursor": cursor, "limit": 2}, &idle); code != 200 || len(idle.Changes) != 0 || idle.HasMore {
 		t.Fatalf("idle sync after final page: %d %+v", code, idle)
+	}
+}
+
+func TestAuthenticatedSyncCursor(t *testing.T) {
+	secret := []byte("test-secret")
+	owner := "owner-a"
+	internal := "v1.b3duZXItYQ.42"
+	cursor := encodeSyncCursor(secret, owner, internal)
+	if got, ok := decodeSyncCursor(secret, owner, cursor); !ok || got != internal {
+		t.Fatalf("round trip: %q, %t", got, ok)
+	}
+	if got, ok := decodeSyncCursor(secret, owner, ""); !ok || got != "" {
+		t.Fatal("empty bootstrap cursor rejected")
+	}
+	parts := strings.Split(cursor, ".")
+	changedPosition := base64.RawURLEncoding.EncodeToString([]byte("v1.b3duZXItYQ.43"))
+	tampered := parts[0] + "." + changedPosition + "." + parts[2]
+	for _, value := range []string{
+		internal,
+		tampered,
+		cursor + "x",
+		"v3." + parts[1] + "." + parts[2],
+		strings.Repeat("x", 257),
+	} {
+		if _, ok := decodeSyncCursor(secret, owner, value); ok {
+			t.Errorf("accepted invalid cursor %q", value)
+		}
+	}
+	if _, ok := decodeSyncCursor(secret, "owner-b", cursor); ok {
+		t.Fatal("accepted foreign owner cursor")
+	}
+	if _, ok := decodeSyncCursor([]byte("rotated-secret"), owner, cursor); ok {
+		t.Fatal("accepted cursor signed before key rotation")
+	}
+}
+
+func TestSyncAPIResyncAndReplayAcrossWrites(t *testing.T) {
+	api := newDBAPI(t)
+	alice := api.register("signed-sync-a@example.com")
+	bob := api.register("signed-sync-b@example.com")
+	firstTask := api.createTask(alice, "", "Before")
+	secondTask := api.createTask(alice, "", "Second")
+	var first store.SyncPage
+	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"limit": 1}, &first); code != 200 || !first.HasMore || !strings.HasPrefix(first.Cursor, "v2.") {
+		t.Fatalf("first page: %d %+v", code, first)
+	}
+	var replay store.SyncPage
+	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"limit": 1}, &replay); code != 200 || replay.Cursor != first.Cursor {
+		t.Fatalf("replayed page: %d %+v", code, replay)
+	}
+	parts := strings.Split(first.Cursor, ".")
+	for _, tc := range []struct {
+		token  string
+		cursor string
+	}{
+		{bob, first.Cursor},
+		{alice, parts[0] + "." + parts[1] + "A." + parts[2]},
+		{alice, "v1.b3duZXI.1"},
+	} {
+		var failure apiError
+		if code := api.do("POST", "/api/v1/sync", tc.token, map[string]any{"cursor": tc.cursor}, &failure); code != 400 || failure.Error != "sync_resync_required" {
+			t.Fatalf("invalid cursor: %d %+v", code, failure)
+		}
+	}
+	// A new task between pages must be visible after the first cursor.
+	thirdTask := api.createTask(alice, "", "Third")
+	expected := map[string]bool{firstTask.ID: true, secondTask.ID: true, thirdTask.ID: true}
+	cursor := first.Cursor
+	for i := 0; i < 10; i++ {
+		var page store.SyncPage
+		if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"cursor": cursor, "limit": 1}, &page); code != 200 {
+			t.Fatalf("page %d: %d", i, code)
+		}
+		for _, change := range page.Changes {
+			if change.Entity == "tasks" {
+				if !expected[change.ID] {
+					t.Fatalf("unexpected or repeated task %q", change.ID)
+				}
+				delete(expected, change.ID)
+			}
+		}
+		cursor = page.Cursor
+		if !page.HasMore {
+			break
+		}
+	}
+	if len(expected) != 0 {
+		t.Fatalf("missing tasks: %v", expected)
+	}
+	var idle store.SyncPage
+	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"cursor": cursor}, &idle); code != 200 || idle.Cursor != cursor || idle.HasMore || len(idle.Changes) != 0 {
+		t.Fatalf("idle page: %d %+v", code, idle)
+	}
+	late := api.createTask(alice, "", "After idle")
+	var after store.SyncPage
+	if code := api.do("POST", "/api/v1/sync", alice, map[string]any{"cursor": idle.Cursor}, &after); code != 200 || len(after.Changes) != 1 || after.Changes[0].ID != late.ID {
+		t.Fatalf("late task not observed: %d %+v", code, after)
 	}
 }
