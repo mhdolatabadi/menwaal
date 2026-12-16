@@ -2,12 +2,12 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:menwaal/app/soft.dart';
 import 'package:menwaal/app/controls.dart';
 import 'package:menwaal/app/spacing.dart';
 import 'package:menwaal/app/press_depth.dart';
-import 'package:menwaal/app/palette.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/calendar_settings.dart';
 import 'package:menwaal/core/calendar/date_labels.dart';
@@ -293,12 +293,8 @@ class _HabitsViewState extends State<HabitsView> {
                       inset + gutter,
                       96,
                     ),
-                    sliver: DecoratedSliver(
+                    sliver: SoftSliverWell(
                       key: const ValueKey('habit-history-well'),
-                      decoration: _HabitWellDecoration(
-                        ground: Soft.inset(context),
-                        palette: MenvalPaletteColors.of(context),
-                      ),
                       sliver: SliverPadding(
                         padding: EdgeInsets.all(wellPadding),
                         sliver: SliverMainAxisGroup(
@@ -405,74 +401,6 @@ class _HabitsViewState extends State<HabitsView> {
         );
       },
     );
-  }
-}
-
-/// Paint inset lighting along the edges of the scrolling history well.
-class _HabitWellDecoration extends Decoration {
-  const _HabitWellDecoration({required this.ground, required this.palette});
-
-  final Color ground;
-  final MenvalColors palette;
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
-      _HabitWellPainter(this);
-}
-
-class _HabitWellPainter extends BoxPainter {
-  _HabitWellPainter(this.decoration);
-
-  final _HabitWellDecoration decoration;
-
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final size = configuration.size;
-    if (size == null || size.isEmpty) return;
-    final rect = offset & size;
-    final shape = RRect.fromRectAndRadius(rect, const Radius.circular(22));
-    final depth = min(9.0, min(size.width, size.height) / 2);
-    final palette = decoration.palette;
-    canvas.drawRRect(shape, Paint()..color = decoration.ground);
-    canvas.save();
-    canvas.clipRRect(shape);
-
-    // Keep shader work at the rim. A blurred cutout scales with the whole
-    // sliver and is rebuilt while the viewport scrolls.
-    void edge(Rect strip, Alignment from, Alignment to, Color color) {
-      final shader = LinearGradient(
-        begin: from,
-        end: to,
-        colors: [color, color.withValues(alpha: 0)],
-      ).createShader(strip);
-      canvas.drawRect(strip, Paint()..shader = shader);
-    }
-
-    edge(
-      Rect.fromLTWH(rect.left, rect.top, rect.width, depth),
-      Alignment.topCenter,
-      Alignment.bottomCenter,
-      palette.softShade,
-    );
-    edge(
-      Rect.fromLTWH(rect.left, rect.top, depth, rect.height),
-      Alignment.centerLeft,
-      Alignment.centerRight,
-      palette.softShade,
-    );
-    edge(
-      Rect.fromLTWH(rect.left, rect.bottom - depth, rect.width, depth),
-      Alignment.bottomCenter,
-      Alignment.topCenter,
-      palette.softLight,
-    );
-    edge(
-      Rect.fromLTWH(rect.right - depth, rect.top, depth, rect.height),
-      Alignment.centerRight,
-      Alignment.centerLeft,
-      palette.softLight,
-    );
-    canvas.restore();
   }
 }
 
@@ -879,6 +807,9 @@ class HabitRow extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   padding: EdgeInsets.zero,
                   itemExtent: cellWidth,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(
+                    habitCellWidth * 2,
+                  ),
                   addRepaintBoundaries: false,
                   controller: historyController,
                   itemCount: dayLabels.length - 1,
@@ -1024,6 +955,7 @@ class CheckCell extends StatelessWidget {
         child: Center(
           child: MenvalCheckbox(
             insetMark: day == stats.today,
+            animate: false,
             value: check == DayCheck.yes || check == DayCheck.auto,
             label: '${habit.name}، $label: $text',
             activeColor: check == DayCheck.auto ? muted : null,

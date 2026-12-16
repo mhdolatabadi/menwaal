@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:menwaal/app/controls.dart';
 import 'package:menwaal/app/motion.dart';
-import 'package:menwaal/app/press_depth.dart';
 import 'package:menwaal/app/spacing.dart';
 import 'package:menwaal/core/calendar/calendar_scope.dart';
 import 'package:menwaal/core/calendar/date_labels.dart';
@@ -115,59 +114,58 @@ class TaskTile extends StatelessWidget {
           color: selected
               ? theme.colorScheme.primaryContainer
               : Colors.transparent,
-          child: PressDepth(
-            child: InkWell(
-              onTap: onOpen,
-              onLongPress: onLongPress,
-              child: Padding(
-                padding: EdgeInsetsDirectional.only(
-                  start: 2 + indent,
-                  end: 10,
-                  top: 2,
-                  bottom: 2,
-                ),
-                child: Row(
-                  children: [
-                    ?leading,
-                    _PriorityCheck(task: task, onToggle: onToggle),
-                    Expanded(
-                      child: Text(
-                        task.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          decoration: done ? TextDecoration.lineThrough : null,
-                          color: done
-                              ? theme.colorScheme.onSurfaceVariant
-                              : theme.colorScheme.onSurface,
-                        ),
+          child: InkWell(
+            splashFactory: NoSplash.splashFactory,
+            onTap: onOpen,
+            onLongPress: onLongPress,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: 2 + indent,
+                end: 10,
+                top: 2,
+                bottom: 2,
+              ),
+              child: Row(
+                children: [
+                  ?leading,
+                  _PriorityCheck(task: task, onToggle: onToggle),
+                  Expanded(
+                    child: Text(
+                      task.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        decoration: done ? TextDecoration.lineThrough : null,
+                        color: done
+                            ? theme.colorScheme.onSurfaceVariant
+                            : theme.colorScheme.onSurface,
                       ),
                     ),
-                    if (dueLabel.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 8),
-                        child: Semantics(
-                          label: '${overdue ? 'دیرشده، ' : ''}موعد: $dueLabel',
-                          excludeSemantics: true,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 96),
-                            child: Text(
-                              dueLabel,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: overdue
-                                    ? theme.colorScheme.error
-                                    : theme.colorScheme.onSurfaceVariant,
-                              ),
+                  ),
+                  if (dueLabel.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8),
+                      child: Semantics(
+                        label: '${overdue ? 'دیرشده، ' : ''}موعد: $dueLabel',
+                        excludeSemantics: true,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 96),
+                          child: Text(
+                            dueLabel,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: overdue
+                                  ? theme.colorScheme.error
+                                  : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
                       ),
-                    ?trailing,
-                  ],
-                ),
+                    ),
+                  ?trailing,
+                ],
               ),
             ),
           ),
@@ -175,6 +173,7 @@ class TaskTile extends StatelessWidget {
       );
     }
     final row = InkWell(
+      splashFactory: NoSplash.splashFactory,
       onTap: onOpen,
       onLongPress: onLongPress,
       child: Padding(
@@ -273,7 +272,7 @@ class TaskTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PressDepth(child: row),
+            row,
             if (divider)
               Padding(
                 padding: EdgeInsetsDirectional.only(
@@ -545,6 +544,7 @@ class _PriorityCheck extends StatelessWidget {
         ? ''
         : '، ${task.priority.label}';
     return MenvalCheckbox(
+      animate: false,
       value: task.isCompleted,
       label: task.isCompleted
           ? 'برگرداندن «${task.title}»$priority'
