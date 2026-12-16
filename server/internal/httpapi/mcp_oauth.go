@@ -36,10 +36,10 @@ type mcpOAuthResource struct {
 
 type mcpOAuthServer struct {
 	origin, clientID, redirect string
-	cfg                       Config
-	data                      mcpOAuthStore
-	resources                 []mcpOAuthResource
-	loginLimits, tokenLimits  *rateLimiter
+	cfg                        Config
+	data                       mcpOAuthStore
+	resources                  []mcpOAuthResource
+	loginLimits, tokenLimits   *rateLimiter
 }
 
 const mcpAuthPath = "/api/v1/mcp-auth"
@@ -65,7 +65,7 @@ func registerMCPOAuth(mux *http.ServeMux, cfg Config) {
 	}
 	s := &mcpOAuthServer{
 		origin: origin, clientID: client, redirect: redirect, cfg: cfg, data: data,
-		resources: []mcpOAuthResource{{"/api/v1/mcp/oauth", "menwaal:read", "menwaal", mcpTools, mcpCall}},
+		resources:   []mcpOAuthResource{{"/api/v1/mcp/oauth", "menwaal:read", "menwaal", mcpTools, mcpCall}},
 		loginLimits: newRateLimiter(8, time.Minute), tokenLimits: newRateLimiter(60, time.Minute),
 	}
 	if os.Getenv("MENWAAL_MCP_TASK_WRITE_ENABLED") == "true" {
@@ -278,7 +278,7 @@ func (s *mcpOAuthServer) authorize(w http.ResponseWriter, r *http.Request) {
 	}
 	code, err := newRefreshToken()
 	if err != nil || s.data.CreateMCPCode(r.Context(), refreshDigest(code), store.MCPCode{
-		MCPGrant: store.MCPGrant{OwnerID: user.ID, ClientID: p.ClientID, Resource: p.Resource, Scope: p.Scope},
+		MCPGrant:    store.MCPGrant{OwnerID: user.ID, ClientID: p.ClientID, Resource: p.Resource, Scope: p.Scope},
 		RedirectURI: p.RedirectURI, Challenge: p.Challenge, ExpiresAt: time.Now().Add(5 * time.Minute),
 	}) != nil {
 		writeError(w, 500, "server_error")
