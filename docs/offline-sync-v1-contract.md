@@ -25,13 +25,21 @@ The cursor is bound to the authenticated owner, versioned, and authenticated aga
 6. Bound retention and pagination; publish the minimum supported offline duration. Expired cursors force a safe snapshot resync, not data loss.
 7. Cross-account replay of operation IDs, cursors, or object IDs cannot read or modify another owner's records.
 
-## Pagination race and recovery design (#246; proposed, not implemented)
+## Pagination race and recovery design (#246; incremental implementation)
 
 A change-feed cursor is an **exclusive** position: a page returns entries strictly after the last acknowledged sequence, ordered by a stable server-assigned sequence. Clients persist the returned cursor only after the page and its tombstones have been applied durably to the same account-local database. A lost response or a crash before this commit must replay the previous cursor safely; applying an entry twice must be idempotent.
 
 For a bounded snapshot, the server captures a high-water sequence on the first page and carries that boundary in the authenticated owner-bound cursor until the snapshot is drained. Entries created after the boundary must remain available on the next polling cycle, not disappear when the snapshot ends. A page with no entries must not advance past unobserved changes. If the implementation instead uses a live cursor, it must prove equivalent no-skip behavior under concurrent inserts and transaction commit reordering before release. A sequence allocated before a transaction commits must never cause a later-committing entry to be skipped.
 
-The current incremental pull endpoint is **not asserted to implement** this proposed snapshot policy. Implementation must be verified against its actual SQL ordering and transaction semantics, rather than treating this design as a shipped guarantee.
+The incremental pull endpoint uses the alternative live cursor over a
+current-state feed, not a bounded historical snapshot. Its repeatable-read
+pages and transactional owner-local revision allocator prevent late commits
+from being skipped. Coalesced changes may move to later pages; clients compare
+entity revisions and must not expect identical byte-for-byte pages after
+concurrent edits. The public cursor is HMAC-authenticated and owner-bound;
+legacy or invalid cursors return `sync_resync_required`. No time expiry or
+pruning is implemented. Full client bootstrap/recovery and restore-epoch
+handling remain follow-up work. See docs/sync.md.
 
 Regression tests to add with PostgreSQL: insert changes between the first and second page; commit transactions out of sequence order; retry the same cursor after a lost response; poll an empty page then insert a change; switch authenticated owners while reusing a cursor; reject malformed, tampered or expired cursors without exposing private data. All tests must assert exactly-once *observable state* (even if transport delivers pages repeatedly), stable tombstones and no skipped committed entries.
 
