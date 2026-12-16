@@ -111,6 +111,8 @@ func NewHandler(config Config) http.Handler {
 			mux.HandleFunc("DELETE /api/v1/projects/{id}", projects.delete)
 		}
 	}
+	registerReadOnlyMCP(mux, config)
+	registerMCPOAuth(mux, config)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "not_found") })
 	return cors(config.AllowedOrigin, mux)
 }
