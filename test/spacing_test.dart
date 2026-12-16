@@ -57,7 +57,9 @@ void main() {
             ),
             matching: find.byWidgetPredicate(
               (widget) =>
-                  widget is SizedBox && widget.width == 20 && widget.height == 20,
+                  widget is SizedBox &&
+                  widget.width == 20 &&
+                  widget.height == 20,
             ),
           )
           .first,
