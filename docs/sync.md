@@ -17,8 +17,16 @@ all pages have been applied. A page can contain part of a server transaction;
 a relational cache must stage links or defer constraint validation until the
 batch is drained. There is no transaction-grouping guarantee in protocol v1.
 
-The cursor is versioned and owner-bound, not an authorization credential.
-A foreign, malformed or future cursor returns 400. Authenticate each request.
+The public cursor uses a version-2 authenticated envelope around the internal
+position, with an owner-bound HMAC-SHA256 and domain separation from login
+tokens. The response schema version remains 1. Treat the cursor as opaque;
+it is not an authorization credential. Authenticate each request.
+A foreign, malformed, tampered, legacy unsigned or future cursor returns
+HTTP 400 with `sync_resync_required`. The client must rebuild its server
+snapshot from an empty cursor in staging, preserving its pending local
+commands. Rotating the API signing secret invalidates old cursors as well.
+There is no timed cursor expiry while the feed retains all current rows and
+tombstones. Do not silently drop old cursors or pending operations.
 Revisions are strings to avoid JavaScript integer precision loss. Treat entity
 IDs as opaque; task-label IDs are a JSON array of task and label IDs.
 
@@ -74,8 +82,9 @@ events and separate authorization design before inclusion.
 
 Migration is additive; rollback code may leave sync tables and triggers intact.
 Do not drop tombstones or reset revisions while clients retain cursors.
-Database restore to an earlier revision invalidates a later client cursor
-(400); the client must explicitly rebuild its cache without discarding queued
+Database restore to an earlier revision invalidates a cursor beyond the new head
+(400 sync_resync_required); a restore followed by new writes may require an
+explicit full-resync operational procedure, since revision reuse is not detected; the client must explicitly rebuild its cache without discarding queued
 intent. Current clients do not yet consume this endpoint.
 
 Tests cover bounded paging, owner binding/isolation, edits, completion/soft
