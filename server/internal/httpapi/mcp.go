@@ -57,6 +57,23 @@ func registerReadOnlyMCP(mux *http.ServeMux, cfg Config) {
 }
 
 func readOnlyMCP(cfg Config, owner string, digest []byte) http.Handler {
+	return mcpTransport(cfg, owner, digest, "menwaal-readonly", mcpTools, mcpCall)
+}
+
+func mcpTransport(cfg Config, owner string, digest []byte, serverName string, tools func() []mcpTool, call func(context.Context, Config, string, string, json.RawMessage) (any, string)) http.Handler {
+	return mcpAuthenticatedTransport(cfg, serverName, tools, call, func(w http.ResponseWriter, r *http.Request) (string, bool) {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		sum := sha256.Sum256([]byte(token))
+		if !ok || len(token) < 32 || subtle.ConstantTimeCompare(sum[:], digest) != 1 {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			w.WriteHeader(http.StatusUnauthorized)
+			return "", false
+		}
+		return owner, true
+	})
+}
+
+func mcpAuthenticatedTransport(cfg Config, serverName string, tools func() []mcpTool, call func(context.Context, Config, string, string, json.RawMessage) (any, string), authenticate func(http.ResponseWriter, *http.Request) (string, bool)) http.Handler {
 	limits := newRateLimiter(30, time.Minute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -64,11 +81,8 @@ func readOnlyMCP(cfg Config, owner string, digest []byte) http.Handler {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		sum := sha256.Sum256([]byte(token))
-		if !ok || len(token) < 32 || subtle.ConstantTimeCompare(sum[:], digest) != 1 {
-			w.Header().Set("WWW-Authenticate", "Bearer")
-			w.WriteHeader(http.StatusUnauthorized)
+		owner, ok := authenticate(w, r)
+		if !ok {
 			return
 		}
 		if r.Method != http.MethodPost {
@@ -114,11 +128,11 @@ func readOnlyMCP(cfg Config, owner string, digest []byte) http.Handler {
 			if p.ProtocolVersion == "2025-06-18" || p.ProtocolVersion == "2025-11-25" {
 				version = p.ProtocolVersion
 			}
-			mcpResult(w, req.ID, map[string]any{"protocolVersion": version, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]string{"name": "menwaal-readonly", "version": "0.1.0"}})
+			mcpResult(w, req.ID, map[string]any{"protocolVersion": version, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]string{"name": serverName, "version": "0.1.0"}})
 		case "ping":
 			mcpResult(w, req.ID, map[string]any{})
 		case "tools/list":
-			mcpResult(w, req.ID, map[string]any{"tools": mcpTools()})
+			mcpResult(w, req.ID, map[string]any{"tools": tools()})
 		case "tools/call":
 			var p struct {
 				Name      string          `json:"name"`
@@ -128,7 +142,7 @@ func readOnlyMCP(cfg Config, owner string, digest []byte) http.Handler {
 				mcpError(w, req.ID, -32602, "Invalid params")
 				return
 			}
-			result, err := mcpCall(ctx, cfg, owner, p.Name, p.Arguments)
+			result, err := call(ctx, cfg, owner, p.Name, p.Arguments)
 			if err != "" {
 				mcpResult(w, req.ID, map[string]any{"isError": true, "content": []map[string]string{{"type": "text", "text": err}}})
 				return
