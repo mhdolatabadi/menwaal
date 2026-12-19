@@ -1,5 +1,6 @@
 import 'package:menwaal/core/offline/offline_read_cache.dart';
 import 'package:menwaal/core/offline/offline_shell.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:menwaal/core/settings/theme_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,6 +16,7 @@ import 'package:menwaal/features/auth/data/auth_models.dart';
 import 'package:menwaal/features/auth/session_store.dart';
 import 'package:menwaal/features/habits/reminders/habit_reminders.dart';
 import 'package:menwaal/features/home/home_screen.dart';
+import 'package:menwaal/features/journey/journey_screen.dart';
 import 'package:menwaal/features/projects/application/projects_controller.dart';
 
 void main() {
@@ -309,6 +311,20 @@ class _MenvalAppState extends State<MenvalApp> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _restoreSession());
     }
     final session = _session;
+    if (_state == _SessionState.ready &&
+        session != null &&
+        isJourneyPath(kIsWeb, Uri.base.path)) {
+      return _offlineShell(
+        JourneyScreen(
+          key: ValueKey(session.user.id),
+          projectsApi: _projectsApi!,
+          tasksApi: tasks,
+          token: () => _session?.token,
+          accountId: session.user.id,
+          onLogout: _signOut,
+        ),
+      );
+    }
     return switch (_state) {
       _SessionState.restoring => const AppLoadingScreen(),
       _SessionState.restoreFailed => _RestoreFailedScreen(
@@ -344,6 +360,7 @@ class _MenvalAppState extends State<MenvalApp> {
   Widget _buildApp() {
     return MaterialApp(
       title: 'menwaal',
+      initialRoute: isJourneyPath(kIsWeb, Uri.base.path) ? '/' : null,
       builder: (context, child) => ThemePreferencesScope(
         preferences: _appearance,
         child: CalendarScope(settings: _calendar, child: child!),
