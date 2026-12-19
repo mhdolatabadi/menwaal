@@ -34,9 +34,7 @@ void main() {
     tester,
   ) async {
     final projects = FakeProjectsApi(
-      projects: [
-        const Project(id: 'p', name: 'دانشگاه', color: '#2563eb'),
-      ],
+      projects: [const Project(id: 'p', name: 'دانشگاه', color: '#2563eb')],
     );
     final tasks = FakeTasksApi();
     final task = tasks.seed('p', 'تمرین');
