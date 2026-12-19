@@ -224,10 +224,10 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ground = dark ? const Color(0xff172b2b) : const Color(0xfff4f0e4);
-    final ink = dark ? const Color(0xffe9ede0) : const Color(0xff263e36);
-    final accent = dark ? const Color(0xffa7d5ad) : const Color(0xff356749);
+    final colors = Theme.of(context).colorScheme;
+    final ground = colors.surface;
+    final ink = colors.onSurface;
+    final accent = colors.primary;
     final done = _steps.where((task) => task.isCompleted).length;
     final remaining = _steps.length - done;
     final destination = _destination.text.trim();
