@@ -13,7 +13,10 @@ bool isJourneyPath(bool web, String path) =>
 
 /// Count leaf tasks only, so a parent and its children are not counted twice.
 List<Task> journeySteps(List<Task> tasks) {
-  final parents = tasks.map((task) => task.parentId).whereType<String>().toSet();
+  final parents = tasks
+      .map((task) => task.parentId)
+      .whereType<String>()
+      .toSet();
   return [
     for (final task in tasks)
       if (!parents.contains(task.id) && !task.hasSubtasks) task,
@@ -86,9 +89,9 @@ class _JourneyScreenState extends State<JourneyScreen> {
       _error = null;
     });
     try {
-      final projects = (await widget.projectsApi.listProjects(_token()))
-          .where((p) => !p.isFolder && !p.isArchived && !p.isInbox)
-          .toList();
+      final projects = (await widget.projectsApi.listProjects(
+        _token(),
+      )).where((p) => !p.isFolder && !p.isArchived && !p.isInbox).toList();
       String? previous;
       try {
         previous = await _settings.read(_selectionKey);
@@ -397,7 +400,11 @@ class _JourneyScreenState extends State<JourneyScreen> {
                           'قدم‌ها از کارهای بدون زیرکار حساب می‌شوند؛ '
                           'این شاخص، پیشرفت کارهاست نه میزان درآمد یا آزادی مالی. '
                           'مقصد فقط در همین مرورگر ذخیره می‌شود.',
-                          style: TextStyle(color: ink, fontSize: 12, height: 1.8),
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 12,
+                            height: 1.8,
+                          ),
                         ),
                       ],
                     ],
@@ -530,10 +537,7 @@ class _Horizon extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [
-          accent.withValues(alpha: .03),
-          accent.withValues(alpha: .17),
-        ],
+        colors: [accent.withValues(alpha: .03), accent.withValues(alpha: .17)],
       ),
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
     ),
