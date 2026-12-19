@@ -32,9 +32,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       final projects = FakeProjectsApi(
-        projects: [
-          const Project(id: 'p', name: 'دانشگاه', color: '#2563eb'),
-        ],
+        projects: [const Project(id: 'p', name: 'دانشگاه', color: '#2563eb')],
       );
       final tasks = FakeTasksApi()
         ..seed('p', 'مرور منابع درس', completed: true)
