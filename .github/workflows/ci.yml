@@ -184,7 +184,9 @@ jobs:
           name: menval-android-review-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
-          retention-days: 1
+          # Capture jobs can remain queued; keep this dependency artifact for
+          # the same window as the downstream capture artifacts.
+          retention-days: 14
 
   # Retain the existing required check name; failures/skips cannot turn green.
   flutter:
