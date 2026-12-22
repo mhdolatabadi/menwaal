@@ -76,6 +76,7 @@ class MenvalCheckbox extends StatefulWidget {
     this.activeColor,
     this.indeterminateIcon,
     this.insetMark = true,
+    this.animate = true,
   });
 
   final bool value;
@@ -87,16 +88,20 @@ class MenvalCheckbox extends StatefulWidget {
   /// Dense history can retain the outline without painting a blurred rim.
   final bool insetMark;
 
+  /// Dense lists use button feedback without transforming each hit target.
+  final bool animate;
+
   @override
   State<MenvalCheckbox> createState() => _MenvalCheckboxState();
 }
 
 class _MenvalCheckboxState extends State<MenvalCheckbox> {
-  final _states = WidgetStatesController();
+  late final _states = WidgetStatesController();
+  bool _usesStates = false;
 
   @override
   void dispose() {
-    _states.dispose();
+    if (_usesStates) _states.dispose();
     super.dispose();
   }
 
@@ -112,64 +117,85 @@ class _MenvalCheckboxState extends State<MenvalCheckbox> {
         ? Colors.white
         : Colors.black;
     void toggle() => widget.onChanged?.call(!widget.value);
+    final decoration = BoxDecoration(
+      shape: BoxShape.circle,
+      color: widget.value ? color : Soft.inset(context),
+      border: Border.all(
+        color: widget.value
+            ? color
+            : widget.activeColor ?? colors.onSurfaceVariant,
+        width: 1.5,
+      ),
+    );
+    final glyph = widget.value || widget.indeterminateIcon != null
+        ? Icon(
+            widget.value ? Icons.check_rounded : widget.indeterminateIcon,
+            size: MenvalDesignTokens.checkboxGlyph,
+            color: widget.value ? onColor : color,
+          )
+        : null;
+    final mark = SizedBox.square(
+      dimension: MenvalDesignTokens.checkboxSize,
+      child: widget.animate
+          ? AnimatedContainer(
+              duration: Motion.of(context, MenvalDesignTokens.motion),
+              decoration: decoration,
+              child: glyph,
+            )
+          : DecoratedBox(decoration: decoration, child: glyph),
+    );
+    _usesStates |= widget.animate;
+    final button = IconButton(
+      tooltip: widget.label,
+      statesController: widget.animate ? _states : null,
+      onPressed: enabled ? toggle : null,
+      style: _controlStyle(context).copyWith(
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashFactory: widget.animate ? null : NoSplash.splashFactory,
+        animationDuration: widget.animate ? null : Duration.zero,
+        overlayColor: widget.animate
+            ? null
+            : WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.pressed)) {
+                  return color.withValues(alpha: .10);
+                }
+                if (states.contains(WidgetState.hovered)) {
+                  return color.withValues(alpha: .05);
+                }
+                return Colors.transparent;
+              }),
+      ),
+      icon: Opacity(
+        opacity: enabled ? 1 : .45,
+        child: widget.value || !widget.insetMark
+            ? mark
+            : CustomPaint(
+                foregroundPainter: MenvalInsetPainter(
+                  light: palette.softLight,
+                  shade: palette.softShade,
+                  circle: true,
+                  depth: 1,
+                  blur: 1.2,
+                  edge: widget.activeColor ?? colors.onSurfaceVariant,
+                ),
+                child: mark,
+              ),
+      ),
+    );
     return Semantics(
       label: widget.label,
       checked: widget.value,
       enabled: enabled,
       onTap: enabled ? toggle : null,
       child: ExcludeSemantics(
-        child: PressDepth(
-          enabled: enabled,
-          statesController: _states,
-          inset: false,
-          child: IconButton(
-            tooltip: widget.label,
-            statesController: _states,
-            onPressed: enabled ? toggle : null,
-            style: _controlStyle(context).copyWith(
-              backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-            ),
-            icon: Opacity(
-              opacity: enabled ? 1 : .45,
-              child: CustomPaint(
-                foregroundPainter: widget.value || !widget.insetMark
-                    ? null
-                    : MenvalInsetPainter(
-                        light: palette.softLight,
-                        shade: palette.softShade,
-                        circle: true,
-                        depth: 1,
-                        blur: 1.2,
-                        edge: widget.activeColor ?? colors.onSurfaceVariant,
-                      ),
-                child: AnimatedContainer(
-                  duration: Motion.of(context, MenvalDesignTokens.motion),
-                  width: MenvalDesignTokens.checkboxSize,
-                  height: MenvalDesignTokens.checkboxSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: widget.value ? color : Soft.inset(context),
-                    border: Border.all(
-                      color: widget.value
-                          ? color
-                          : widget.activeColor ?? colors.onSurfaceVariant,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: widget.value || widget.indeterminateIcon != null
-                      ? Icon(
-                          widget.value
-                              ? Icons.check_rounded
-                              : widget.indeterminateIcon,
-                          size: MenvalDesignTokens.checkboxGlyph,
-                          color: widget.value ? onColor : color,
-                        )
-                      : null,
-                ),
-              ),
-            ),
-          ),
-        ),
+        child: widget.animate
+            ? PressDepth(
+                enabled: enabled,
+                statesController: _states,
+                inset: false,
+                child: button,
+              )
+            : button,
       ),
     );
   }

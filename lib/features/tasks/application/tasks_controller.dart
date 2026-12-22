@@ -24,6 +24,10 @@ class TasksController extends ChangeNotifier {
   final String projectId;
 
   List<Task> _tasks = const [];
+  List<Task>? _indexedSource;
+  final _byId = <String, Task>{};
+  final _openByParent = <String, List<Task>>{};
+  List<Task> _orderedOpen = const [];
   List<Section> _sections = const [];
   bool _loading = false;
   bool _showCompleted = false;
@@ -48,10 +52,31 @@ class TasksController extends ChangeNotifier {
   /// Open tasks in their order, then completed ones when they are shown.
   List<Task> get tasks => [...openTasks, ...completedTasks];
 
-  List<Task> get openTasks => [
-    for (final t in _tasks)
-      if (!t.isCompleted) t,
-  ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  // Mutations replace the task snapshot. Index it once so expanding a tree
+  // and building visible rows do not repeatedly filter and sort all tasks.
+  void _indexTasks() {
+    if (identical(_indexedSource, _tasks)) return;
+    _indexedSource = _tasks;
+    _byId.clear();
+    _openByParent.clear();
+    _orderedOpen = [
+      for (final task in _tasks)
+        if (!task.isCompleted) task,
+    ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    for (final task in _tasks) {
+      _byId.putIfAbsent(task.id, () => task);
+    }
+    for (final task in _orderedOpen) {
+      if (task.parentId case final parent?) {
+        (_openByParent[parent] ??= []).add(task);
+      }
+    }
+  }
+
+  List<Task> get openTasks {
+    _indexTasks();
+    return [..._orderedOpen];
+  }
 
   List<Task> get completedTasks => _showCompleted
       ? [
@@ -71,8 +96,11 @@ class TasksController extends ChangeNotifier {
   /// without one.
   String? sectionOf(Task task) => sectionById(task.sectionId)?.id;
 
-  Task? taskById(String? id) =>
-      id == null ? null : _tasks.where((t) => t.id == id).firstOrNull;
+  Task? taskById(String? id) {
+    if (id == null) return null;
+    _indexTasks();
+    return _byId[id];
+  }
 
   /// The open parent a task shows under; null for a top-level task, or when
   /// the parent is not in this list.
@@ -89,10 +117,10 @@ class TasksController extends ChangeNotifier {
   ];
 
   /// Open subtasks of [task], in order.
-  List<Task> openChildren(Task task) => [
-    for (final t in openTasks)
-      if (t.parentId == task.id) t,
-  ];
+  List<Task> openChildren(Task task) {
+    _indexTasks();
+    return [...?_openByParent[task.id]];
+  }
 
   /// Open tasks of a section as (task, depth) rows: each top-level task, then
   /// its subtasks one level deeper unless it is folded.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:menwaal/app/palette.dart';
 import 'package:menwaal/app/press_depth.dart';
@@ -58,7 +60,7 @@ abstract final class Soft {
     ];
   }
 
-  /// Background for a scrolling well. The inset lighting paints above rows.
+  /// Background for a scrolling well.
   static BoxDecoration wellDecoration(BuildContext context, double radius) {
     return BoxDecoration(
       color: inset(context),
@@ -85,46 +87,93 @@ class SoftSliverWell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = MenvalPaletteColors.of(context);
     return DecoratedSliver(
-      decoration: Soft.wellDecoration(context, radius),
-      sliver: DecoratedSliver(
-        position: DecorationPosition.foreground,
-        decoration: _InsetDecoration(
-          MenvalInsetPainter(
-            light: colors.softLight,
-            shade: colors.softShade,
-            borderRadius: BorderRadius.circular(radius),
-            depth: 5,
-            blur: 5,
-          ),
-        ),
-        sliver: sliver,
+      decoration: _SliverWellDecoration(
+        background: Soft.wellDecoration(context, radius),
+        palette: MenvalPaletteColors.of(context),
       ),
+      sliver: sliver,
     );
   }
 }
 
-class _InsetDecoration extends Decoration {
-  const _InsetDecoration(this.painter);
+/// Paint inset lighting along the edges of the scrolling history well.
+class _SliverWellDecoration extends Decoration {
+  const _SliverWellDecoration({
+    required this.background,
+    required this.palette,
+  });
 
-  final MenvalInsetPainter painter;
+  final BoxDecoration background;
+  final MenvalColors palette;
 
   @override
   BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
-      _InsetBoxPainter(painter);
+      _SliverWellPainter(this);
 }
 
-class _InsetBoxPainter extends BoxPainter {
-  _InsetBoxPainter(this.painter);
+class _SliverWellPainter extends BoxPainter {
+  _SliverWellPainter(this.decoration)
+    : _background = decoration.background.createBoxPainter();
 
-  final MenvalInsetPainter painter;
+  final _SliverWellDecoration decoration;
+  final BoxPainter _background;
+
+  @override
+  void dispose() {
+    _background.dispose();
+    super.dispose();
+  }
 
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null || size.isEmpty) return;
+    final rect = offset & size;
+    final shape = decoration.background.borderRadius!
+        .resolve(configuration.textDirection)
+        .toRRect(rect);
+    final depth = math.min(9.0, math.min(size.width, size.height) / 2);
+    final palette = decoration.palette;
+    _background.paint(canvas, offset, configuration);
     canvas.save();
-    canvas.translate(offset.dx, offset.dy);
-    painter.paint(canvas, configuration.size!);
+    canvas.clipRRect(shape);
+
+    // Keep shader work at the rim. A blurred cutout scales with the whole
+    // sliver and is rebuilt while the viewport scrolls.
+    void edge(Rect strip, Alignment from, Alignment to, Color color) {
+      final shader = LinearGradient(
+        begin: from,
+        end: to,
+        colors: [color, color.withValues(alpha: 0)],
+      ).createShader(strip);
+      canvas.drawRect(strip, Paint()..shader = shader);
+    }
+
+    edge(
+      Rect.fromLTWH(rect.left, rect.top, rect.width, depth),
+      Alignment.topCenter,
+      Alignment.bottomCenter,
+      palette.softShade,
+    );
+    edge(
+      Rect.fromLTWH(rect.left, rect.top, depth, rect.height),
+      Alignment.centerLeft,
+      Alignment.centerRight,
+      palette.softShade,
+    );
+    edge(
+      Rect.fromLTWH(rect.left, rect.bottom - depth, rect.width, depth),
+      Alignment.bottomCenter,
+      Alignment.topCenter,
+      palette.softLight,
+    );
+    edge(
+      Rect.fromLTWH(rect.right - depth, rect.top, depth, rect.height),
+      Alignment.centerRight,
+      Alignment.centerLeft,
+      palette.softLight,
+    );
     canvas.restore();
   }
 }
